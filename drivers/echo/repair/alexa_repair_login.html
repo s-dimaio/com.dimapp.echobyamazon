@@ -126,12 +126,34 @@
     let loginUrl = '';
     let amazonPage = '';
 
-    Homey.on("dataLogin", function (data) {
-        loginUrl = data.loginUrl;
-        amazonPage = data.amazonPage;
+    function applyLoginData(data) {
+        if (!data) return;
+        if (data.loginUrl) {
+            loginUrl = data.loginUrl;
+        }
+        if (data.amazonPage) {
+            amazonPage = data.amazonPage;
+            selectRadioButton(amazonPage);
+            updateSelectedDomain(amazonPage);
+        }
+    }
 
-        selectRadioButton(amazonPage);
-        updateSelectedDomain(amazonPage);
+    // Proactively query driver for login parameters upon view initialization
+    function fetchLoginData() {
+        if (typeof Homey !== 'undefined' && Homey.emit) {
+            Homey.emit('getLoginData')
+                .then(function (data) {
+                    applyLoginData(data);
+                })
+                .catch(function (err) {
+                    console.error('[alexa_repair_login] Error fetching login data from driver:', err);
+                });
+        }
+    }
+
+    // Fallback listener for dataLogin push event from server
+    Homey.on("dataLogin", function (data) {
+        applyLoginData(data);
     });
 
     Homey.on("serverReady", function () {
@@ -141,8 +163,39 @@
         }
     });
 
-    function openWebPage() {
-        if (!loginUrl) return;        // Use Homey popup if available, otherwise fallback
+    async function openWebPage() {
+        const bottone = document.querySelector('button[onclick="openWebPage()"]');
+
+        // If loginUrl is not yet populated, fetch it on the fly
+        if (!loginUrl && typeof Homey !== 'undefined' && Homey.emit) {
+            if (bottone) {
+                bottone.className = "homey-button-primary-full is-loading";
+            }
+            try {
+                const data = await Homey.emit('getLoginData');
+                applyLoginData(data);
+            } catch (err) {
+                console.error('[alexa_repair_login] Error retrieving login URL on button click:', err);
+            } finally {
+                if (bottone) {
+                    bottone.className = "homey-button-primary-full";
+                }
+            }
+        }
+
+        if (!loginUrl) {
+            const warningMsg = (typeof Homey !== 'undefined' && Homey.__)
+                ? (Homey.__('error.authenticationIssues') || 'Login server is not ready yet. Please wait a few seconds and try again.')
+                : 'Login server is not ready yet. Please wait a few seconds and try again.';
+            if (typeof Homey !== 'undefined' && Homey.alert) {
+                Homey.alert(warningMsg, 'warning');
+            } else {
+                alert(warningMsg);
+            }
+            return;
+        }
+
+        // Open login popup and move to ending_loading
         if (typeof Homey !== 'undefined' && Homey.popup) {
             Homey.popup(loginUrl);
             if (Homey.showView) {
@@ -150,6 +203,9 @@
             }
         } else {
             window.open(loginUrl, '_blank');
+            if (typeof Homey !== 'undefined' && Homey.showView) {
+                Homey.showView("ending_loading");
+            }
         }
     }
 
@@ -163,10 +219,21 @@
         }
     }
 
+    function getRegionLabel(domain) {
+        if (typeof Homey !== 'undefined' && Homey.__) {
+            if (domain === 'amazon.com') return Homey.__('pair.radio.com');
+            if (domain === 'amazon.co.jp') return Homey.__('pair.radio.jp');
+            return Homey.__('pair.radio.de');
+        }
+        if (domain === 'amazon.com') return 'North America';
+        if (domain === 'amazon.co.jp') return 'Far East';
+        return 'Europe';
+    }
+
     function updateSelectedDomain(domain) {
         const selectedDomainEl = document.getElementById('selectedDomain');
         if (selectedDomainEl) {
-            selectedDomainEl.textContent = domain;
+            selectedDomainEl.textContent = getRegionLabel(domain);
         }
     }
 
@@ -195,4 +262,8 @@
             }
         });
     });
+
+    // Execute initial fetch on load
+    fetchLoginData();
+    setTimeout(fetchLoginData, 200);
 </script>

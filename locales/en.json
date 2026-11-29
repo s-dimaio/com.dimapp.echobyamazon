@@ -2,24 +2,75 @@
   "pair": {
     "welcome": {
       "title": "Login with your Amazon credential",
-      "text": "Please check if the domain is correct and then press the Log-in button. You will be redirected to your Amazon login page.",
+      "text": "Please check if the region is correct and then press the Log-in button. You will be redirected to your Amazon login page.",
       "warning": "To log in you must be connected to the same Wi-Fi network as Homey Pro."
     },
     "radio": {
-      "title": "Change your Amazon account domain:",
-      "de": "amazon.de (Europe)",
-      "com": "amazon.com (North America)",
-      "jp": "amazon.co.jp (Far East)"
+      "title": "Select your region:",
+      "de": "Europe",
+      "com": "North America",
+      "jp": "Far East (Asia & Oceania)"
     },
     "button": "Log-in",
     "domain": {
-      "text": "Amazon domain:",
+      "text": "Selected region:",
       "link": "Edit"
     }
   },
   "settings": {
+    "title": "Echo by Amazon",
+    "subtitle": "Configure your Amazon Alexa connection, devices, and diagnostic tools",
     "uniqueId": "App Unique ID",
     "saved": "Settings saved",
+    "common": {
+      "back": "Back to settings",
+      "save": "Save",
+      "saved": "Settings saved",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "loading": "Loading...",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing...",
+      "not_available": "N/A",
+      "error_generic": "An unexpected error occurred",
+      "success_generic": "Operation completed successfully"
+    },
+    "menu": {
+      "title": "Echo by Amazon Settings",
+      "account_title": "Account & Connection",
+      "account_desc": "Monitor Alexa server, push connection, and session state",
+      "devices_title": "Alexa Devices",
+      "devices_desc": "Generate and export device inventory snapshot",
+      "debug_title": "Diagnostics & Logs",
+      "debug_desc": "Configure debug logging, view, download, and delete logs"
+    },
+    "account": {
+      "title": "Account & Connection",
+      "subtitle": "Monitor connection health and manage your Amazon Alexa session",
+      "status_card_title": "Connection Status",
+      "region_label": "Amazon Region",
+      "domain_label": "Effective Marketplace",
+      "region_eu": "Europe (amazon.de)",
+      "region_na": "North America (amazon.com)",
+      "region_fe": "Far East (amazon.co.jp)",
+      "server_label": "Alexa Server",
+      "ws_label": "Push Connection",
+      "status_connected": "Connected",
+      "status_disconnected": "Disconnected",
+      "unique_id_label": "App Unique ID",
+      "server_msg_label": "Server Status",
+      "ws_msg_label": "Push Status",
+      "last_checked_label": "Last Checked",
+      "refresh_button": "Refresh Status",
+      "reconnect_button": "Reconnect Push",
+      "reconnect_started": "Push reconnection requested",
+      "danger_zone_title": "Session Management",
+      "disconnect_notice_title": "Disconnect Alexa Session",
+      "disconnect_notice_desc": "Disconnecting will terminate your Alexa session and remove saved credentials from Homey. You will need to log in again to control your Echo devices.",
+      "disconnect_button": "Disconnect from Alexa",
+      "confirm_disconnect": "Are you sure you want to disconnect from Amazon Alexa?",
+      "disconnect_success": "Successfully disconnected from Alexa"
+    },
     "connection": {
       "title": "Connection Status",
       "server": {
@@ -35,28 +86,53 @@
     },
     "devices": {
       "title": "Alexa Devices",
+      "subtitle": "Export and download a snapshot of all discovered Alexa devices",
+      "notice_title": "Device Diagnostics Snapshot",
+      "notice_desc": "Download a JSON file containing all Amazon Echo devices discovered in your account. This file contains serial numbers, capabilities, and device families used for troubleshooting.",
       "text": "Get a list of all your devices connected to Alexa to use in case of app malfunction",
-      "link": "Download"
+      "link": "Download",
+      "export_button": "Generate Devices Snapshot",
+      "exporting_button": "Generating Snapshot...",
+      "export_success": "Devices snapshot generated successfully",
+      "export_error": "Failed to generate devices snapshot"
     },
     "disconnect": {
       "button": "Disconnect"
     },
     "debug": {
-      "title": "Debug",
-      "enableFileLogging": {
-        "title": "Enable File Logging",
-        "description": "Write debug logs to a local file for troubleshooting. Disable in production to reduce resource usage."
+      "title": "Diagnostics & Logs",
+      "subtitle": "Configure diagnostic logging and manage log files",
+      "logging_title": "Logging Configuration",
+      "enableLogging": {
+        "title": "Enable Diagnostic Logging",
+        "description": "Save operational logs to persistent files (/userdata/echo_debug.log) and mirror active levels to the console. Changes apply immediately without restarting the app."
       },
-      "restartWarning": "Changes to this setting require an app restart to take effect.",
+      "logLevel": {
+        "title": "Log Level",
+        "info": "INFO - Operational events, commands & errors",
+        "debug": "DEBUG - Full verbose traces & wakeword telemetry",
+        "description": "Select INFO for standard troubleshooting or DEBUG for full push and Alexa-Remote traces."
+      },
+      "privacyNotice": "Changes take effect immediately without restarting. Sensitive tokens, cookies, passwords, and email addresses are automatically redacted.",
+      "log_files_title": "Log Files",
       "totalSize": "Total size:",
-      "noLogFile": "No log file found. Enable file logging and restart the app to start logging.",
+      "file_singular": "file",
+      "file_plural": "files",
+      "noLogFile": "No log file found. Enable diagnostic logging above to start recording logs.",
       "download": "Download",
       "delete": "Delete",
       "deleteAll": "Delete All Logs",
+      "refresh": "Refresh",
+      "refresh_success": "Log list updated",
+      "loggingEnabledToast": "Diagnostic logging enabled",
+      "loggingDisabledToast": "Diagnostic logging disabled",
+      "logLevelSavedToast": "Log level updated",
       "deleted": "deleted",
       "filesDeleted": "log file(s) deleted",
       "confirmDelete": "Delete this log file?",
-      "confirmDeleteAll": "Delete all log files?"
+      "confirmDeleteAll": "Delete all log files?",
+      "download_error": "Error downloading log file",
+      "delete_error": "Error deleting log file"
     }
   },
   "error": {
@@ -83,6 +159,15 @@
     "generic": "Error: if the error persists try reconnecting the device.",
     "authenticationIssues": "Authentication issues: to fix try repairing the device.",
     "offline": "This device is offline. Please check your device and try again.",
-    "alexaDisconnected": "Echo devices disconnected from Alexa server. Try to manually reconnect."
+    "alexaDisconnected": "Echo devices disconnected from Alexa server. Try to manually reconnect.",
+    "noLastEchoCalled": "No Echo device has been called recently. Speak to an Echo device first."
+  },
+  "flow": {
+    "tokens": {
+      "alexaCalledBy": "Alexa called by (Serial)",
+      "alexaCalledByName": "Alexa called by (Name)",
+      "alexaLastCommand": "Last Alexa command",
+      "alexaLastResponse": "Last Alexa response"
+    }
   }
 }

@@ -1,0 +1,10 @@
+{
+  "2.7.0": {
+    "en": "(i) Added new Flow cards to identify which Echo device responded, filter voice commands, and reply directly to the last called Echo; \n(ii) Redesigned app settings interface with Light and Dark Mode support and live diagnostic logging controls; \n(iii) Improved Alexa login, device repair, and long-term session reconnection stability; \n(iv) General improvements.",
+    "it": "(i) Aggiunte nuove schede Flow per identificare quale dispositivo Echo ha risposto, filtrare i comandi vocali e rispondere direttamente sull'ultimo Echo chiamato; \n(ii) Rinnovata l'interfaccia delle impostazioni con supporto Light e Dark Mode e controllo istantaneo dei log diagnostici; \n(iii) Migliorata la stabilità dell'accesso Amazon, della riparazione dispositivi e della riconnessione automatica della sessione; \n(iv) Miglioramenti generali."
+  },
+  "2.6.5": {
+    "en": "(i) Automatic region detection during setup for a smoother and faster connection; \n(ii) Clearer and simpler region names during setup (Europe, North America, Far East); \n(iii) Display of your active Amazon region and marketplace in the app settings; \n(iv) General connection improvements and enhanced stability with Alexa devices.",
+    "it": "(i) Riconoscimento automatico della tua regione geografica per un accesso più semplice e veloce; \n(ii) Nomi delle regioni più chiari e intuitivi in fase di configurazione (Europa, Nord America, Estremo Oriente); \n(iii) Visualizzazione della regione e del marketplace Amazon attivo nelle impostazioni dell'app; \n(iv) Miglioramenti generali alla stabilità e alla connessione con i dispositivi Alexa."
+  }
+}

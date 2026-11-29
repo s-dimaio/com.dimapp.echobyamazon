@@ -1,0 +1,137 @@
+{
+  "title": {
+    "en": "Any Echo received a specific voice command",
+    "it": "Qualsiasi Echo ha ricevuto un comando vocale specifico"
+  },
+  "titleFormatted": {
+    "en": "You asked any Echo [[match_type]] [[query]]",
+    "it": "Hai chiesto a qualsiasi Echo [[match_type]] [[query]]"
+  },
+  "hint": {
+    "en": "Triggered only when the spoken command on any Echo matches the specified text filter.",
+    "it": "Si attiva solo quando il comando pronunciato su un qualsiasi Echo corrisponde al filtro testuale specificato."
+  },
+  "args": [
+    {
+      "type": "dropdown",
+      "name": "match_type",
+      "values": [
+        {
+          "id": "contains",
+          "label": {
+            "en": "containing",
+            "it": "che contiene"
+          }
+        },
+        {
+          "id": "equals",
+          "label": {
+            "en": "exactly matching",
+            "it": "esattamente uguale a"
+          }
+        },
+        {
+          "id": "startsWith",
+          "label": {
+            "en": "starting with",
+            "it": "che inizia con"
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "query",
+      "placeholder": {
+        "en": "e.g. ask Jarvis",
+        "it": "es. chiedi a Jarvis"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "type": "string",
+      "name": "device_name",
+      "title": {
+        "en": "Device Name",
+        "it": "Nome Dispositivo"
+      },
+      "example": {
+        "en": "Living Room Echo",
+        "it": "Echo Salotto"
+      }
+    },
+    {
+      "type": "string",
+      "name": "device_serial",
+      "title": {
+        "en": "Device Serial",
+        "it": "Seriale Dispositivo"
+      },
+      "example": {
+        "en": "G090XG09948232KQ",
+        "it": "G090XG09948232KQ"
+      }
+    },
+    {
+      "type": "string",
+      "name": "command",
+      "title": {
+        "en": "Command",
+        "it": "Comando"
+      },
+      "example": {
+        "en": "alexa ask jarvis what time is it",
+        "it": "alexa chiedi a jarvis che ore sono"
+      }
+    },
+    {
+      "type": "string",
+      "name": "clean_command",
+      "title": {
+        "en": "Clean command",
+        "it": "Comando pulito"
+      },
+      "example": {
+        "en": "ask jarvis what time is it",
+        "it": "chiedi a jarvis che ore sono"
+      }
+    },
+    {
+      "type": "string",
+      "name": "response",
+      "title": {
+        "en": "Response",
+        "it": "Risposta"
+      },
+      "example": {
+        "en": "Sorry, I don't know that.",
+        "it": "Scusa, non lo so."
+      }
+    },
+    {
+      "type": "string",
+      "name": "domain",
+      "title": {
+        "en": "Domain",
+        "it": "Dominio"
+      },
+      "example": {
+        "en": "Global",
+        "it": "Global"
+      }
+    },
+    {
+      "type": "string",
+      "name": "intent",
+      "title": {
+        "en": "Intent",
+        "it": "Intento"
+      },
+      "example": {
+        "en": "FallbackIntent",
+        "it": "FallbackIntent"
+      }
+    }
+  ]
+}

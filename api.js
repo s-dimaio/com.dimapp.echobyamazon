@@ -23,10 +23,6 @@ const API_CONSTANTS = {
   TIMEOUT_AUTH_CHECK: 10000
 };
 
-// Log file constants
-const LOG_FILE = '/userdata/echo_debug.log';
-const MAX_BACKUPS = 2;
-
 /**
  * Custom error class for API operations
  * @class ApiError
@@ -48,12 +44,17 @@ class ApiError extends Error {
 }
 
 /**
- * Validate Homey object and required properties
- * @param {Object} homey - The Homey object to validate
- * @throws {ApiError} If validation fails
+ * Validates the Homey object and its required dependencies.
+ * 
  * @private
+ * @function _validateHomeyObject
+ * @param {Object} homey - The Homey object to validate (mandatory).
+ * @throws {ApiError} Throws VALIDATION error if Homey object or EchoConnect instance is missing.
+ * @returns {void}
+ * @example
+ * _validateHomeyObject(homey);
  */
-function validateHomeyObject(homey) {
+function _validateHomeyObject(homey) {
   if (!homey) {
     throw new ApiError(ERROR_CODES.VALIDATION, 'Homey object is required');
   }
@@ -68,34 +69,43 @@ function validateHomeyObject(homey) {
 }
 
 /**
- * Validate API method parameters
- * @param {Object} params - Parameters object
- * @param {Object} params.homey - The Homey object
- * @throws {ApiError} If validation fails
+ * Validates API method parameters.
+ * 
  * @private
+ * @function _validateApiParams
+ * @param {Object} params - Parameters object (mandatory).
+ * @param {Object} params.homey - The Homey object (mandatory).
+ * @throws {ApiError} Throws VALIDATION error if params or Homey object are missing/invalid.
+ * @returns {void}
+ * @example
+ * _validateApiParams({ homey });
  */
-function validateApiParams(params) {
+function _validateApiParams(params) {
   if (!params || typeof params !== 'object') {
     throw new ApiError(ERROR_CODES.VALIDATION, 'Parameters object is required');
   }
 
-  validateHomeyObject(params.homey);
+  _validateHomeyObject(params.homey);
 }
 
 /**
- * Save all devices to a JSON file with enhanced error handling
- * @param {Object} homey - The Homey object
- * @returns {Promise<string>} The path to the saved devices file
- * @throws {ApiError} If saving fails
+ * Saves all Alexa devices to a local JSON file with timeout protection and structured error handling.
+ * 
+ * @private
+ * @async
+ * @function _saveAllDevices
+ * @param {Object} homey - The Homey object (mandatory).
+ * @returns {Promise<string>} The path to the saved devices file.
+ * @throws {ApiError} Throws DEVICE_FETCH error if device fetching or writing fails.
  * @example
- * const devicesPath = await saveAllDevices(homey);
+ * const devicesPath = await _saveAllDevices(homey);
  */
-async function saveAllDevices(homey) {
-  validateHomeyObject(homey);
+async function _saveAllDevices(homey) {
+  _validateHomeyObject(homey);
 
   const devicesPath = Path.join(API_CONSTANTS.USER_DATA_PATH, API_CONSTANTS.DEVICES_FILE_NAME);
 
-  console.log('API - saveAllDevices - saving to:', devicesPath);
+  console.log(`[api:_saveAllDevices] Saving devices to: ${devicesPath}`);
 
   try {
     // Fetch devices with timeout protection
@@ -118,11 +128,11 @@ async function saveAllDevices(homey) {
     const devicesJson = JSON.stringify(devices, null, API_CONSTANTS.JSON_INDENT);
     await Fs.writeFile(devicesPath, devicesJson, 'utf8');
 
-    console.log('API - saveAllDevices - devices saved successfully');
+    console.log('[api:_saveAllDevices] Devices saved successfully');
     return devicesPath;
 
   } catch (error) {
-    console.error('API - saveAllDevices - error:', error.message);
+    console.error('[api:_saveAllDevices] Error:', error.message);
     throw new ApiError(
       ERROR_CODES.DEVICE_FETCH,
       `Failed to save devices: ${error.message}`,
@@ -132,62 +142,70 @@ async function saveAllDevices(homey) {
 }
 
 /**
- * Get the file path for a given log file index
- * @param {number} index - 0 for main file, 1+ for backups
- * @returns {string} - Full path to the log file
+ * Retrieves the active LogManager instance from the Homey application.
+ *
  * @private
+ * @function _getLogManager
+ * @param {Object} homey - The Homey object (mandatory).
+ * @returns {Object} Active LogManager instance.
+ * @throws {ApiError} Throws VALIDATION error if LogManager is not available.
  */
-function getLogFilePath(index) {
-  if (index === 0) {
-    return LOG_FILE;
+function _getLogManager(homey) {
+  const logManager = homey?.app?.getLogManager?.();
+  if (!logManager) {
+    throw new ApiError(ERROR_CODES.VALIDATION, 'LogManager instance not found in Homey app');
   }
-  return `${LOG_FILE}.${index}`;
+  return logManager;
 }
 
 /**
- * Get display name for a log file
- * @param {number} index - 0 for main file, 1+ for backups
- * @returns {string} - Display name
+ * Logs an API route event through `homey.app.log` or `homey.app.error`.
+ *
  * @private
+ * @function _logApi
+ * @param {Object} homey - The Homey object (mandatory).
+ * @param {'info'|'error'} level - Log severity level (mandatory).
+ * @param {string} message - Structured message to log (mandatory).
+ * @returns {void}
  */
-function getLogFileName(index) {
-  if (index === 0) {
-    return 'echo_debug.log';
+function _logApi(homey, level, message) {
+  if (level === 'error') {
+    if (homey?.app && typeof homey.app.error === 'function') {
+      homey.app.error(message);
+    } else {
+      console.error(message);
+    }
+    return;
   }
-  return `echo_debug.log.${index}`;
-}
 
-/**
- * Format bytes to human readable string
- * @param {number} bytes - Size in bytes
- * @returns {string} - Formatted size string
- * @private
- */
-function formatBytes(bytes) {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  if (homey?.app && typeof homey.app.log === 'function') {
+    homey.app.log(message);
+  } else {
+    console.log(message);
+  }
 }
 
 module.exports = {
   /**
-   * Create a devices file and return its URL
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<string>} The URL to the devices file
-   * @throws {ApiError} If file creation fails
+   * Creates a snapshot devices JSON file and returns its download URL.
+   * 
+   * @public
+   * @async
+   * @function createDevicesFile
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<string>} The URL to the devices file.
+   * @throws {ApiError} Throws FILE_CREATION error if file creation fails.
    * @example
    * const fileUrl = await createDevicesFile({ homey });
    */
   async createDevicesFile({ homey }) {
-    console.log('API - createDevicesFile - called');
+    console.log('[api:createDevicesFile] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
-      const devicesPath = await saveAllDevices(homey);
+      const devicesPath = await _saveAllDevices(homey);
       const ipAddress = homey.app.echoConnect.getIPAddress();
 
       if (!ipAddress) {
@@ -196,11 +214,11 @@ module.exports = {
 
       const fullPath = `http://${ipAddress}${API_CONSTANTS.APP_PATH_PREFIX}${devicesPath}`;
 
-      console.log('API - createDevicesFile - file URL created:', fullPath);
+      console.log(`[api:createDevicesFile] File URL created: ${fullPath}`);
       return fullPath;
 
     } catch (error) {
-      console.error('API - createDevicesFile - error:', error.message);
+      console.error('[api:createDevicesFile] Error:', error.message);
 
       if (error instanceof ApiError) {
         throw error;
@@ -215,19 +233,23 @@ module.exports = {
   },
 
   /**
-   * Get the server authentication status
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} The server status object
-   * @throws {ApiError} If status check fails
+   * Retrieves the server authentication status.
+   * 
+   * @public
+   * @async
+   * @function getServerStatus
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} The server status object.
+   * @throws {ApiError} Throws SERVER_STATUS error if status check fails.
    * @example
    * const status = await getServerStatus({ homey });
    */
   async getServerStatus({ homey }) {
-    console.log('API - getServerStatus - called');
+    console.log('[api:getServerStatus] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
       const isAuth = await Promise.race([
         homey.app.echoConnect.isAuthenticated(),
@@ -236,7 +258,7 @@ module.exports = {
         )
       ]);
 
-      console.log(`API - getServerStatus - authentication status: ${isAuth ? 'authenticated' : 'not authenticated'}`);
+      console.log(`[api:getServerStatus] Authentication status: ${isAuth ? 'authenticated' : 'not authenticated'}`);
 
       return {
         status: Boolean(isAuth),
@@ -247,7 +269,7 @@ module.exports = {
       };
 
     } catch (error) {
-      console.error('API - getServerStatus - error:', error.message);
+      console.error('[api:getServerStatus] Error:', error.message);
       throw new ApiError(
         ERROR_CODES.SERVER_STATUS,
         `Server status check failed: ${error.message}`,
@@ -257,23 +279,27 @@ module.exports = {
   },
 
   /**
-   * Get the WebSocket connection status
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} The WebSocket status object
-   * @throws {ApiError} If status check fails
+   * Retrieves the WebSocket/HTTP2 push connection status.
+   * 
+   * @public
+   * @async
+   * @function getWebSocketStatus
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} The WebSocket status object.
+   * @throws {ApiError} Throws WEBSOCKET_STATUS error if status check fails.
    * @example
    * const status = await getWebSocketStatus({ homey });
    */
   async getWebSocketStatus({ homey }) {
-    console.log('API - getWebSocketStatus - called');
+    console.log('[api:getWebSocketStatus] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
       const isPushConnected = await homey.app.echoConnect.verifyPushConnectionWithPing();
 
-      console.log(`API - getWebSocketStatus - connection status: ${isPushConnected ? 'connected' : 'disconnected'}`);
+      console.log(`[api:getWebSocketStatus] Connection status: ${isPushConnected ? 'connected' : 'disconnected'}`);
 
       return {
         status: Boolean(isPushConnected),
@@ -284,7 +310,7 @@ module.exports = {
       };
 
     } catch (error) {
-      console.error('API - getWebSocketStatus - error:', error.message);
+      console.error('[api:getWebSocketStatus] Error:', error.message);
       throw new ApiError(
         ERROR_CODES.WEBSOCKET_STATUS,
         `WebSocket status check failed: ${error.message}`,
@@ -294,30 +320,33 @@ module.exports = {
   },
 
   /**
-   * Disconnect from Alexa and clean up resources
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} Disconnection result
-   * @throws {ApiError} If disconnection fails
+   * Disconnects from Alexa and clears saved authentication credentials.
+   * 
+   * @public
+   * @async
+   * @function disconnectAlexa
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} Disconnection result.
+   * @throws {ApiError} Throws DISCONNECT error if disconnection fails.
    * @example
    * const result = await disconnectAlexa({ homey });
    */
   async disconnectAlexa({ homey }) {
-    console.log('API - disconnectAlexa - called');
+    console.log('[api:disconnectAlexa] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
-      // Stop push messages
-      homey.app.echoConnect.stopPushMessage();
+      // Disconnect EchoConnect, stop push messages, cancel timers and clear in-memory credentials
+      if (homey.app.echoConnect) {
+        await homey.app.echoConnect.disconnect();
+      }
 
-      // Clear authentication cookie
+      // Clear authentication cookie (keep installUniqueId and amazonPage intact for persistent device identity)
       homey.settings.unset('cookie');
 
-      // Optional: Clear other related settings
-      homey.settings.unset('amazonPage');
-
-      console.log('API - disconnectAlexa - disconnection successful');
+      console.log('[api:disconnectAlexa] Disconnection successful');
 
       return {
         success: true,
@@ -326,7 +355,7 @@ module.exports = {
       };
 
     } catch (error) {
-      console.error('API - disconnectAlexa - error:', error.message);
+      console.error('[api:disconnectAlexa] Error:', error.message);
       throw new ApiError(
         ERROR_CODES.DISCONNECT,
         `Disconnection failed: ${error.message}`,
@@ -336,23 +365,49 @@ module.exports = {
   },
 
   /**
-   * Get comprehensive system status
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} Complete system status
+   * Retrieves comprehensive server and WebSocket connection status along with region details.
+   * 
+   * @public
+   * @async
+   * @function getSystemStatus
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} Complete system status including region and detailed marketplace.
+   * @throws {ApiError} Throws SERVER_STATUS error if status check fails.
    * @example
    * const status = await getSystemStatus({ homey });
    */
   async getSystemStatus({ homey }) {
-    console.log('API - getSystemStatus - called');
+    console.log('[api:getSystemStatus] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
       const [serverStatus, wsStatus] = await Promise.allSettled([
         this.getServerStatus({ homey }),
         this.getWebSocketStatus({ homey })
       ]);
+
+      const configuredRegion = homey.settings.get('amazonPage') || 'amazon.de';
+      let cookieData = homey.settings.get('cookie');
+      if (typeof cookieData === 'string' && cookieData.trim().startsWith('{')) {
+        try {
+          cookieData = JSON.parse(cookieData);
+        } catch (_) {
+          // ignore parsing error
+        }
+      }
+      // Resolves marketplace domain only if server authentication is verified
+
+
+
+      const isServerAuth = serverStatus.status === 'fulfilled' && Boolean(serverStatus.value.status);
+      let detailedDomain = null;
+      if (isServerAuth) {
+        detailedDomain = (cookieData && typeof cookieData === 'object' && cookieData.amazonPage) || homey.app.echoConnect?.amazonPage || configuredRegion;
+  
+  
+      }
 
       return {
         server: serverStatus.status === 'fulfilled' ? serverStatus.value : {
@@ -365,11 +420,13 @@ module.exports = {
         },
         overall: serverStatus.status === 'fulfilled' && wsStatus.status === 'fulfilled' &&
           serverStatus.value.status && wsStatus.value.status,
+        configuredRegion: configuredRegion,
+        detailedDomain: detailedDomain,
         timestamp: new Date().toISOString()
       };
 
     } catch (error) {
-      console.error('API - getSystemStatus - error:', error.message);
+      console.error('[api:getSystemStatus] Error:', error.message);
       throw new ApiError(
         ERROR_CODES.SERVER_STATUS,
         `System status check failed: ${error.message}`,
@@ -379,23 +436,26 @@ module.exports = {
   },
 
   /**
-   * Initialize push message connection
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Object} Initialization result
-   * @throws {ApiError} If initialization fails
+   * Initializes push message connection asynchronously.
+   * 
+   * @public
+   * @function initPushConnection
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Object} Initialization result.
+   * @throws {ApiError} Throws WEBSOCKET_STATUS error if initialization fails.
    * @example
    * const result = initPushConnection({ homey });
    */
   initPushConnection({ homey }) {
-    console.log('API - initPushConnection - called');
+    console.log('[api:initPushConnection] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
       homey.app.echoConnect.initPushMessage();
 
-      console.log('API - initPushConnection - push connection initialized (async event)');
+      console.log('[api:initPushConnection] Push connection initialized (async event)');
 
       return {
         success: true,
@@ -404,7 +464,7 @@ module.exports = {
       };
 
     } catch (error) {
-      console.error('API - initPushConnection - error:', error.message);
+      console.error('[api:initPushConnection] Error:', error.message);
       throw new ApiError(
         ERROR_CODES.WEBSOCKET_STATUS,
         `Push connection initialization failed: ${error.message}`,
@@ -414,18 +474,22 @@ module.exports = {
   },
 
   /**
-   * Health check endpoint for monitoring
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} Health check result
+   * Health check endpoint for system monitoring.
+   * 
+   * @public
+   * @async
+   * @function healthCheck
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} Health check result.
    * @example
    * const health = await healthCheck({ homey });
    */
   async healthCheck({ homey }) {
-    console.log('API - healthCheck - called');
+    console.log('[api:healthCheck] Called');
 
     try {
-      validateApiParams({ homey });
+      _validateApiParams({ homey });
 
       const startTime = Date.now();
       const systemStatus = await this.getSystemStatus({ homey });
@@ -435,12 +499,12 @@ module.exports = {
         healthy: systemStatus.overall,
         responseTime,
         details: systemStatus,
-        version: homey.app.manifest.version || 'unknown',
+        version: homey.app.manifest?.version || 'unknown',
         timestamp: new Date().toISOString()
       };
 
     } catch (error) {
-      console.error('API - healthCheck - error:', error.message);
+      console.error('[api:healthCheck] Error:', error.message);
       return {
         healthy: false,
         error: error.message,
@@ -452,170 +516,131 @@ module.exports = {
   // ==================== LOG FILE MANAGEMENT ====================
 
   /**
-   * Check if log files exist and return info about all log files (main + backups)
-   * GET /api/app/com.dimapp.echobyamazon/log/status
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} Log status object
+   * Checks if log files exist and returns metadata for main and backup files.
+   *
+   * @public
+   * @async
+   * @function getLogStatus
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} Log status and files list.
+   * @example
+   * const status = await getLogStatus({ homey });
    */
   async getLogStatus({ homey }) {
-    console.log('API - getLogStatus - called');
+    _logApi(homey, 'info', '[api:getLogStatus] Retrieving diagnostic log status');
 
     try {
-      const files = [];
-      let totalSize = 0;
-
-      // Check main log file (index 0)
-      if (FsSync.existsSync(LOG_FILE)) {
-        const stats = FsSync.statSync(LOG_FILE);
-        files.push({
-          index: 0,
-          name: getLogFileName(0),
-          path: LOG_FILE,
-          size: stats.size,
-          sizeFormatted: formatBytes(stats.size),
-          modified: stats.mtime.toISOString()
-        });
-        totalSize += stats.size;
-      }
-
-      // Check backup files (index 1, 2, ...)
-      for (let i = 1; i <= MAX_BACKUPS; i++) {
-        const backupFile = getLogFilePath(i);
-        if (FsSync.existsSync(backupFile)) {
-          const stats = FsSync.statSync(backupFile);
-          files.push({
-            index: i,
-            name: getLogFileName(i),
-            path: backupFile,
-            size: stats.size,
-            sizeFormatted: formatBytes(stats.size),
-            modified: stats.mtime.toISOString()
-          });
-          totalSize += stats.size;
-        }
-      }
-
-      if (files.length === 0) {
-        return { exists: false };
-      }
-
-      return {
-        exists: true,
-        files: files,
-        totalSize: totalSize,
-        totalSizeFormatted: formatBytes(totalSize)
-      };
+      const logManager = _getLogManager(homey);
+      return await logManager.getLogStatus();
     } catch (error) {
-      console.error('API - getLogStatus - error:', error.message);
+      _logApi(homey, 'error', `[api:getLogStatus] Error: ${error.message}`);
       return { exists: false, error: error.message };
     }
   },
 
   /**
-   * Get download URL for a specific log file
-   * GET /api/app/com.dimapp.echobyamazon/log/download/:index
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @param {Object} params.params - Route parameters
-   * @returns {Promise<string>} URL string for downloading the file
+   * Flushes pending log entries and retrieves the direct download URL for a specific log file index.
+   *
+   * @public
+   * @async
+   * @function getLogDownloadFile
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @param {Object} params.params - Route parameters (mandatory).
+   * @param {string|number} params.params.index - File index to download (mandatory).
+   * @returns {Promise<string>} Download URL string.
+   * @throws {Error} Throws error if file index is invalid or file does not exist.
+   * @example
+   * const downloadUrl = await getLogDownloadFile({ homey, params: { index: '0' } });
    */
   async getLogDownloadFile({ homey, params }) {
-    console.log('API - getLogDownloadFile - called with index:', params.index);
+    _logApi(homey, 'info', `[api:getLogDownloadFile] Requested download for index: ${params?.index}`);
 
     try {
-      const index = parseInt(params.index, 10);
-      if (isNaN(index) || index < 0 || index > MAX_BACKUPS) {
+      const logManager = _getLogManager(homey);
+      const index = parseInt(params?.index, 10);
+
+      if (Number.isNaN(index) || index < 0 || index > logManager.maxBackups) {
         throw new Error('Invalid file index');
       }
 
-      const filePath = getLogFilePath(index);
+      // Flush pending async entries so downloaded logs contain latest events
+      await logManager.flush();
+
+      const filePath = logManager.getLogFilePath(index);
       if (!FsSync.existsSync(filePath)) {
-        throw new Error(`Log file not found: ${getLogFileName(index)}`);
+        throw new Error(`Log file not found: ${logManager.getLogFileName(index)}`);
       }
 
-      // Get Homey's local IP address
       const localAddress = await homey.cloud.getLocalAddress();
-
-      // Build the download URL and return it directly as string
       const downloadUrl = `http://${localAddress}${API_CONSTANTS.APP_PATH_PREFIX}${filePath}`;
 
-      console.log('API - getLogDownloadFile - URL:', downloadUrl);
+      _logApi(homey, 'info', `[api:getLogDownloadFile] Serving file index ${index}`);
       return downloadUrl;
     } catch (error) {
-      console.error('API - getLogDownloadFile - error:', error.message);
+      _logApi(homey, 'error', `[api:getLogDownloadFile] Error: ${error.message}`);
       throw error;
     }
   },
 
   /**
-   * Delete a specific log file
-   * DELETE /api/app/com.dimapp.echobyamazon/log/:index
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @param {Object} params.params - Route parameters
-   * @returns {Promise<Object>} Result object
+   * Deletes a specific log file by index.
+   *
+   * @public
+   * @async
+   * @function deleteLogFile
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @param {Object} params.params - Route parameters (mandatory).
+   * @param {string|number} params.params.index - File index to delete (mandatory).
+   * @returns {Promise<Object>} Deletion result object.
+   * @example
+   * const result = await deleteLogFile({ homey, params: { index: '0' } });
    */
   async deleteLogFile({ homey, params }) {
-    console.log('API - deleteLogFile - called with index:', params.index);
+    _logApi(homey, 'info', `[api:deleteLogFile] Requested delete for index: ${params?.index}`);
 
     try {
-      const index = parseInt(params.index, 10);
-      if (isNaN(index) || index < 0 || index > MAX_BACKUPS) {
-        throw new Error('Invalid file index');
+      if (params && params.index === 'all') {
+        return this.deleteAllLogs({ homey });
       }
 
-      const filePath = getLogFilePath(index);
-      const fileName = getLogFileName(index);
+      const logManager = _getLogManager(homey);
+      const result = await logManager.deleteLogFile(params?.index);
 
-      if (!FsSync.existsSync(filePath)) {
-        return { success: false, error: `File not found: ${fileName}` };
+      if (result.success) {
+        _logApi(homey, 'info', `[api:deleteLogFile] Deleted: ${result.deletedFile}`);
       }
-
-      FsSync.unlinkSync(filePath);
-      console.log('API - deleteLogFile - deleted:', fileName);
-      return { success: true, deletedFile: fileName };
+      return result;
     } catch (error) {
-      console.error('API - deleteLogFile - error:', error.message);
+      _logApi(homey, 'error', `[api:deleteLogFile] Error: ${error.message}`);
       return { success: false, error: error.message };
     }
   },
 
   /**
-   * Delete all log files (main + backups)
-   * DELETE /api/app/com.dimapp.echobyamazon/log/all
-   * @param {Object} params - The parameters object
-   * @param {Object} params.homey - The Homey object
-   * @returns {Promise<Object>} Result object
+   * Deletes all log files (main and rotated backups).
+   *
+   * @public
+   * @async
+   * @function deleteAllLogs
+   * @param {Object} params - The parameters object (mandatory).
+   * @param {Object} params.homey - The Homey object (mandatory).
+   * @returns {Promise<Object>} Deletion summary object.
+   * @example
+   * const result = await deleteAllLogs({ homey });
    */
   async deleteAllLogs({ homey }) {
-    console.log('API - deleteAllLogs - called');
+    _logApi(homey, 'info', '[api:deleteAllLogs] Clearing all diagnostic log files');
 
     try {
-      let deleted = 0;
-      const deletedFiles = [];
-
-      // Delete main file
-      if (FsSync.existsSync(LOG_FILE)) {
-        FsSync.unlinkSync(LOG_FILE);
-        deletedFiles.push(getLogFileName(0));
-        deleted++;
-      }
-
-      // Delete backups
-      for (let i = 1; i <= MAX_BACKUPS; i++) {
-        const backupFile = getLogFilePath(i);
-        if (FsSync.existsSync(backupFile)) {
-          FsSync.unlinkSync(backupFile);
-          deletedFiles.push(getLogFileName(i));
-          deleted++;
-        }
-      }
-
-      console.log('API - deleteAllLogs - deleted files:', deletedFiles);
-      return { success: true, deletedCount: deleted, deletedFiles: deletedFiles };
+      const logManager = _getLogManager(homey);
+      const result = await logManager.clearLogs();
+      _logApi(homey, 'info', `[api:deleteAllLogs] Deleted ${result.deletedCount} files`);
+      return result;
     } catch (error) {
-      console.error('API - deleteAllLogs - error:', error.message);
+      _logApi(homey, 'error', `[api:deleteAllLogs] Error: ${error.message}`);
       return { success: false, error: error.message };
     }
   }

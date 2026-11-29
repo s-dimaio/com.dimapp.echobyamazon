@@ -2,26 +2,77 @@
   "pair": {
     "welcome": {
       "title": "Accedi con le tue credenziali Amazon",
-      "text": "Controlla se il dominio è corretto e poi premi il pulsante Accedi. Sarai reindirizzato alla tua pagina di accesso Amazon.",
+      "text": "Controlla se la regione è corretta e poi premi il pulsante Accedi. Sarai reindirizzato alla tua pagina di accesso Amazon.",
       "warning": "Per accedere, devi essere connesso alla stessa rete Wi-Fi di Homey Pro."
     },
     "radio": {
-      "title": "Cambia il dominio del tuo account Amazon:",
-      "de": "amazon.de (Europa)",
-      "com": "amazon.com (Nord America)",
-      "jp": "amazon.co.jp (Estremo Oriente)"
+      "title": "Seleziona la tua regione:",
+      "de": "Europa",
+      "com": "Nord America",
+      "jp": "Estremo Oriente (Asia e Oceania)"
     },
     "button": "Accedi",
     "domain": {
-      "text": "Dominio Amazon:",
+      "text": "Regione selezionata:",
       "link": "Modifica"
     }
   },
   "settings": {
+    "title": "Echo by Amazon",
+    "subtitle": "Configura la connessione Amazon Alexa, i dispositivi e gli strumenti diagnostici",
     "uniqueId": "ID Unico App",
     "saved": "Impostazioni salvate",
+    "common": {
+      "back": "Torna alle impostazioni",
+      "save": "Salva",
+      "saved": "Impostazioni salvate",
+      "confirm": "Conferma",
+      "cancel": "Annulla",
+      "loading": "Caricamento...",
+      "refresh": "Aggiorna",
+      "refreshing": "Aggiornamento...",
+      "not_available": "N/D",
+      "error_generic": "Si è verificato un errore imprevisto",
+      "success_generic": "Operazione completata con successo"
+    },
+    "menu": {
+      "title": "Impostazioni Echo by Amazon",
+      "account_title": "Account e Connessione",
+      "account_desc": "Monitora il server Alexa, la connessione push e lo stato della sessione",
+      "devices_title": "Dispositivi Alexa",
+      "devices_desc": "Genera ed esporta lo snapshot dell'inventario dei dispositivi",
+      "debug_title": "Diagnostica e Log",
+      "debug_desc": "Configura i log di debug, visualizza, scarica ed elimina i file di log"
+    },
+    "account": {
+      "title": "Account e Connessione",
+      "subtitle": "Monitora lo stato della connessione e gestisci la sessione Amazon Alexa",
+      "status_card_title": "Stato Connessione",
+      "region_label": "Regione Amazon",
+      "domain_label": "Marketplace Effettivo",
+      "region_eu": "Europa (amazon.de)",
+      "region_na": "Nord America (amazon.com)",
+      "region_fe": "Estremo Oriente (amazon.co.jp)",
+      "server_label": "Server Alexa",
+      "ws_label": "Connessione Push",
+      "status_connected": "Connesso",
+      "status_disconnected": "Disconnesso",
+      "unique_id_label": "ID Unico App",
+      "server_msg_label": "Stato Server",
+      "ws_msg_label": "Stato Push",
+      "last_checked_label": "Ultima verifica",
+      "refresh_button": "Aggiorna Stato",
+      "reconnect_button": "Riconnetti Push",
+      "reconnect_started": "Richiesta riconnessione push inviata",
+      "danger_zone_title": "Gestione Sessione",
+      "disconnect_notice_title": "Disconnetti Sessione Alexa",
+      "disconnect_notice_desc": "La disconnessione terminerà la sessione Alexa e rimuoverà le credenziali salvate da Homey. Sarà necessario effettuare nuovamente l'accesso per controllare i tuoi dispositivi Echo.",
+      "disconnect_button": "Disconnetti da Alexa",
+      "confirm_disconnect": "Sei sicuro di voler disconnettere l'account Amazon Alexa?",
+      "disconnect_success": "Disconnessione da Alexa completata con successo"
+    },
     "connection": {
-      "title": "Connection Status",
+      "title": "Stato Connessione",
       "server": {
         "ok": "L'app è connessa al server Alexa",
         "error": "L'app NON è connessa al server Alexa"
@@ -35,28 +86,53 @@
     },
     "devices": {
       "title": "Dispositivi Alexa",
+      "subtitle": "Esporta e scarica uno snapshot di tutti i dispositivi Alexa rilevati",
+      "notice_title": "Snapshot Diagnostico Dispositivi",
+      "notice_desc": "Scarica un file JSON contenente tutti i dispositivi Amazon Echo rilevati nel tuo account. Questo file include numeri seriali, funzionalità e famiglie di dispositivi utili per la diagnostica.",
       "text": "Ottieni un elenco di tutti i tuoi dispositivi connessi ad Alexa da utilizzare in caso di malfunzionamento dell'app",
-      "link": "Scarica"
+      "link": "Scarica",
+      "export_button": "Genera Snapshot Dispositivi",
+      "exporting_button": "Generazione Snapshot in corso...",
+      "export_success": "Snapshot dei dispositivi generato con successo",
+      "export_error": "Impossibile generare lo snapshot dei dispositivi"
     },
     "disconnect": {
       "button": "Disconnetti"
     },
     "debug": {
-      "title": "Debug",
-      "enableFileLogging": {
-        "title": "Abilita Log su File",
-        "description": "Scrive i log di debug su un file locale per la risoluzione dei problemi. Disabilitare in produzione per ridurre l'utilizzo delle risorse."
+      "title": "Diagnostica e Log",
+      "subtitle": "Configura il logging diagnostico e gestisci i file di log",
+      "logging_title": "Configurazione Logging",
+      "enableLogging": {
+        "title": "Abilita Log Diagnostici",
+        "description": "Salva i log operativi su file persistenti (/userdata/echo_debug.log) e in console. Le modifiche hanno effetto immediato senza riavviare l'app."
       },
-      "restartWarning": "Le modifiche a questa impostazione richiedono un riavvio dell'app per avere effetto.",
+      "logLevel": {
+        "title": "Livello di Log",
+        "info": "INFO - Eventi operativi, comandi ed errori",
+        "debug": "DEBUG - Tracce complete e telemetria wakeword",
+        "description": "Seleziona INFO per una diagnostica standard o DEBUG per tracciare l'intero traffico push e Alexa-Remote."
+      },
+      "privacyNotice": "Le modifiche hanno effetto immediato senza riavvio. Token, cookie, password ed email vengono oscurati automaticamente.",
+      "log_files_title": "File di Log",
       "totalSize": "Dimensione totale:",
-      "noLogFile": "Nessun file di log trovato. Abilita il logging su file e riavvia l'app per iniziare a registrare.",
+      "file_singular": "file",
+      "file_plural": "file",
+      "noLogFile": "Nessun file di log trovato. Abilita il logging diagnostico qui sopra per iniziare la registrazione.",
       "download": "Scarica",
       "delete": "Elimina",
       "deleteAll": "Elimina Tutti i Log",
+      "refresh": "Aggiorna",
+      "refresh_success": "Elenco dei log aggiornato",
+      "loggingEnabledToast": "Logging diagnostico abilitato",
+      "loggingDisabledToast": "Logging diagnostico disabilitato",
+      "logLevelSavedToast": "Livello di log aggiornato",
       "deleted": "eliminato",
       "filesDeleted": "file di log eliminati",
       "confirmDelete": "Eliminare questo file di log?",
-      "confirmDeleteAll": "Eliminare tutti i file di log?"
+      "confirmDeleteAll": "Eliminare tutti i file di log?",
+      "download_error": "Errore durante il download del file di log",
+      "delete_error": "Errore durante l'eliminazione del file di log"
     }
   },
   "error": {
@@ -83,6 +159,15 @@
     "generic": "Errore: se l'errore persiste prova a ricollegare il dispositivo.",
     "authenticationIssues": "Problemi di autenticazione: per risolvere prova a riparare il dispositivo.",
     "offline": "Questo dispositivo è offline. Controlla il  dispositivo e riprova",
-    "alexaDisconnected": "Dispositivi Echo disconnessi dal server Alexa. Prova a ricollegarli manualmente."
+    "alexaDisconnected": "Dispositivi Echo disconnessi dal server Alexa. Prova a ricollegarli manualmente.",
+    "noLastEchoCalled": "Nessun dispositivo Echo è stato chiamato di recente. Parla prima con un dispositivo Echo."
+  },
+  "flow": {
+    "tokens": {
+      "alexaCalledBy": "Alexa chiamata da (Seriale)",
+      "alexaCalledByName": "Alexa chiamata da (Nome)",
+      "alexaLastCommand": "Ultimo comando Alexa",
+      "alexaLastResponse": "Ultima risposta Alexa"
+    }
   }
 }

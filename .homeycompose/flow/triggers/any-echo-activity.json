@@ -1,0 +1,96 @@
+{
+  "title": {
+    "en": "An Echo device responded to a command",
+    "it": "Un dispositivo Echo ha risposto a un comando"
+  },
+  "hint": {
+    "en": "Triggered whenever any Echo device in your Amazon account responds to a voice command.",
+    "it": "Si attiva quando un qualsiasi dispositivo Echo del tuo account Amazon risponde a un comando vocale."
+  },
+  "tokens": [
+    {
+      "type": "string",
+      "name": "device_name",
+      "title": {
+        "en": "Device Name",
+        "it": "Nome Dispositivo"
+      },
+      "example": {
+        "en": "Living Room Echo",
+        "it": "Echo Salotto"
+      }
+    },
+    {
+      "type": "string",
+      "name": "device_serial",
+      "title": {
+        "en": "Device Serial",
+        "it": "Seriale Dispositivo"
+      },
+      "example": {
+        "en": "G090XG09948232KQ",
+        "it": "G090XG09948232KQ"
+      }
+    },
+    {
+      "type": "string",
+      "name": "command",
+      "title": {
+        "en": "Command",
+        "it": "Comando"
+      },
+      "example": {
+        "en": "What time is it?",
+        "it": "Che ore sono?"
+      }
+    },
+    {
+      "type": "string",
+      "name": "clean_command",
+      "title": {
+        "en": "Clean command",
+        "it": "Comando pulito"
+      },
+      "example": {
+        "en": "What time is it?",
+        "it": "Che ore sono?"
+      }
+    },
+    {
+      "type": "string",
+      "name": "response",
+      "title": {
+        "en": "Response",
+        "it": "Risposta"
+      },
+      "example": {
+        "en": "It's eight o'clock",
+        "it": "Sono le otto in punto"
+      }
+    },
+    {
+      "type": "string",
+      "name": "domain",
+      "title": {
+        "en": "Domain",
+        "it": "Dominio"
+      },
+      "example": {
+        "en": "Global",
+        "it": "Global"
+      }
+    },
+    {
+      "type": "string",
+      "name": "intent",
+      "title": {
+        "en": "Intent",
+        "it": "Intento"
+      },
+      "example": {
+        "en": "WhatTimeIntent",
+        "it": "WhatTimeIntent"
+      }
+    }
+  ]
+}

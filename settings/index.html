@@ -2,98 +2,484 @@
 <html>
 
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Echo by Amazon - Settings</title>
   <!-- The '/homey.js' script must be included in your settings view to work -->
   <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
   <style>
+    :root {
+      --brand-color: #232f3e;
+      --brand-color-hover: #131921;
+      --brand-color-light: rgba(35, 47, 62, 0.1);
+      --accent-color: #00a8e1;
+      --accent-color-hover: #0090c2;
+      --bg-card: rgba(255, 255, 255, 0.7);
+      --bg-card-hover: rgba(0, 0, 0, 0.03);
+      --bg-back-btn: #ffffff;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --border-color: rgba(0, 0, 0, 0.1);
+      --border-light: rgba(0, 0, 0, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --brand-color-light: rgba(0, 168, 225, 0.15);
+        --bg-card: rgba(44, 44, 46, 0.7);
+        --bg-card-hover: rgba(255, 255, 255, 0.05);
+        --bg-back-btn: #2c2c2e;
+        --text-primary: #f2f2f7;
+        --text-secondary: #aeaeb2;
+        --border-color: rgba(255, 255, 255, 0.12);
+        --border-light: rgba(255, 255, 255, 0.06);
+      }
+
+      .menu-item:hover {
+        border-color: var(--accent-color);
+      }
+
+      .menu-item-icon,
+      .back-item .menu-item-title,
+      .back-item .menu-item-arrow {
+        color: var(--accent-color);
+      }
+
+      .notice-box.warning {
+        background-color: rgba(255, 193, 7, 0.14);
+        border-color: rgba(255, 193, 7, 0.4);
+        color: #ffd043;
+      }
+
+      .notice-box.info {
+        background-color: rgba(0, 168, 225, 0.14);
+        border-color: rgba(0, 168, 225, 0.35);
+        color: #8ad8f5;
+      }
+
+      .toast.warning {
+        background-color: #ffd043;
+        color: #1c1c1e;
+      }
+    }
+
     body {
       display: flex;
       flex-direction: column;
       min-height: 100vh;
       margin: 0;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-primary);
     }
 
     .content {
       flex: 1;
       overflow-y: auto;
+      overflow-x: hidden;
       display: flex;
       flex-direction: column;
-      margin-left: 10px;
-      margin-right: 10px;
-    }
-
-    .footer {
-      text-align: center;
-      margin-left: 10px;
-      margin-right: 10px;
-      margin-top: auto;
+      padding: 10px 15px 30px 15px;
+      box-sizing: border-box;
     }
 
     .homey-button-primary-full {
-      margin-top: auto;
-      align-self: center;
-      margin-bottom: 10px;
       width: 100%;
     }
 
-    .flex-container {
+    /* Views */
+    .view {
+      display: none;
+    }
+
+    .view.is-active {
+      display: block;
+    }
+
+    /* Subtitle */
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-top: 6px;
+      margin-bottom: 20px;
+    }
+
+    /* Main Menu List */
+    .menu-list-container {
       display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      background-color: var(--bg-card);
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s, border-color 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+      color: inherit;
     }
 
-    .homey-form-fieldset>div:first-of-type {
-      margin-top: 10px;
-      /* Adjust the value as needed */
+    .menu-item:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--brand-color);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
-    .homey-form-legend-container {
+    .menu-item:active {
+      transform: scale(0.98);
+    }
+
+    .menu-item-content {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .menu-item-icon {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--brand-color);
+      background-color: var(--brand-color-light);
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .menu-item-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .menu-item-text {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .menu-item-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .menu-item-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .menu-item-arrow {
+      color: #999;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    /* Back Button */
+    .back-item {
+      margin-bottom: 20px;
+      border-color: var(--border-color);
+      background-color: var(--bg-back-btn);
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+    }
+
+    .back-item .menu-item-title {
+      color: var(--brand-color);
+      font-size: 14px;
+    }
+
+    .back-item .menu-item-arrow {
+      color: var(--brand-color);
+      font-size: 18px;
+    }
+
+    /* Status Cards & Badges */
+    .status-card {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      background-color: var(--bg-card);
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+
+    .status-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-light);
     }
 
-    /* Debug section styles */
-    .warning-box {
-      background: #fff3cd;
-      border: 1px solid #ffc107;
-      border-radius: 6px;
-      padding: 10px 12px;
-      margin-top: 12px;
+    .status-header-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .status-badge-container {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .status-badge.connected {
+      background-color: rgba(40, 167, 69, 0.15);
+      color: #28a745;
+    }
+
+    .status-badge.disconnected {
+      background-color: rgba(220, 53, 69, 0.15);
+      color: #dc3545;
+    }
+
+    .status-badge.loading {
+      background-color: rgba(108, 117, 125, 0.15);
+      color: #6c757d;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 13px;
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: var(--text-secondary);
+    }
+
+    .info-value {
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .info-value.mono {
+      font-family: monospace;
       font-size: 12px;
+    }
+
+    /* Notice Box */
+    .notice-box {
+      margin-top: 16px;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .notice-box.warning {
+      background-color: #fff3cd;
+      border: 1px solid #ffeeba;
       color: #856404;
     }
 
+    .notice-box.info {
+      background-color: var(--brand-color-light);
+      border: 1px solid rgba(0, 168, 225, 0.3);
+      color: var(--text-primary);
+    }
+
+    .notice-box h4 {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Button Groups & Actions */
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Loading Spinner */
+    .loading-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(0, 0, 0, 0.15);
+      border-radius: 50%;
+      border-top-color: var(--brand-color);
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .loading-spinner.white {
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Native Toggle Switch & Setting Controls */
+    .setting-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background-color: var(--bg-card);
+    }
+
+    .setting-toggle-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .setting-toggle-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .setting-toggle-desc {
+      margin: 4px 0 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: background-color 0.25s;
+      border-radius: 28px;
+    }
+
+    .toggle-slider::before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      transition: transform 0.25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #34c759;
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(22px);
+    }
+
+    .setting-group-disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    /* Log section styles */
     .log-section {
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--homey-border-color, #eee);
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
     }
 
     .log-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 13px;
-      color: var(--homey-text-color-light, #666);
+      color: var(--text-secondary);
       margin-bottom: 12px;
+      background: var(--bg-card-hover);
+      padding: 8px 12px;
+      border-radius: 8px;
     }
 
     .log-summary .total-size {
-      font-weight: 500;
-      color: var(--homey-text-color, #333);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .log-file-count {
+      font-size: 12px;
+      color: var(--text-secondary);
     }
 
     .log-file-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 16px;
     }
 
-    .log-file-item {
+    .log-file-card {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 12px;
-      background: var(--homey-background-secondary, #f5f5f5);
+      background: var(--bg-card);
       border-radius: 8px;
-      border: 1px solid var(--homey-border-color, #eee);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+      gap: 12px;
     }
 
     .log-file-info {
@@ -101,436 +487,1112 @@
       min-width: 0;
     }
 
-    .log-file-name {
+    .log-file-title {
+      font-family: monospace;
       font-size: 13px;
-      font-weight: 500;
-      color: var(--homey-text-color, #333);
-      word-break: break-all;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
 
     .log-file-meta {
       font-size: 11px;
-      color: var(--homey-text-color-light, #666);
+      color: var(--text-secondary);
       margin-top: 4px;
     }
 
     .log-file-actions {
       display: flex;
       gap: 8px;
-      margin-left: 12px;
       flex-shrink: 0;
     }
 
     .no-log {
       font-size: 13px;
-      color: var(--homey-text-color-light, #666);
+      color: var(--text-secondary);
       font-style: italic;
+      padding: 14px;
+      text-align: center;
+      background: var(--bg-card-hover);
+      border-radius: 8px;
+    }
+
+    .log-actions-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
     }
 
     .hidden {
-      display: none;
+      display: none !important;
     }
 
-    .save-status {
-      text-align: center;
-      padding: 8px;
-      font-size: 12px;
-      color: #4CAF50;
+    /* Toast Notifications */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 22px;
+      background-color: #28a745;
+      color: white;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
       opacity: 0;
-      transition: opacity 0.3s;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+      z-index: 1000;
+      text-align: center;
+      max-width: 85%;
     }
 
-    .save-status.visible {
+    .toast.show {
       opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
     }
 
-    .delete-all-section {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--homey-border-color, #eee);
+    .toast.success {
+      background-color: #28a745;
+    }
+
+    .toast.error {
+      background-color: #dc3545;
+    }
+
+    .toast.warning {
+      background-color: #ffc107;
+      color: #856404;
+    }
+
+    .section-divider {
+      margin-top: 24px;
+      margin-bottom: 16px;
+      border: 0;
+      border-top: 1px solid var(--border-light);
     }
   </style>
 </head>
 
 <body>
   <div class="content">
-    <div class="homey-form-group">
-      <fieldset class="homey-form-fieldset">
-        <div class="homey-form-legend-container">
-          <legend class="homey-form-legend" data-i18n="settings.uniqueId"></legend>
-        </div>
-        <div style="margin-top: 10px;">
-          <input class="homey-form-input" id="installUniqueId" type="text" value="" readonly />
-        </div>
-      </fieldset>
+
+    <!-- View 0: Main Menu -->
+    <div id="view-menu" class="view is-active">
+      <!-- MANDATORY: Header in the initial menu view -->
+      <header class="homey-header" style="margin-bottom: 10px;">
+        <h1 class="homey-title" data-i18n="settings.menu.title"></h1>
+      </header>
+
+      <form class="homey-form" onsubmit="return false;">
+        <fieldset class="homey-form-fieldset">
+          <div class="menu-list-container">
+
+            <!-- Menu Card 1: Account & Connection -->
+            <div id="nav_account" class="menu-item" role="button" tabindex="0">
+              <div class="menu-item-content">
+                <div class="menu-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+                  </svg>
+                </div>
+                <div class="menu-item-text">
+                  <span class="menu-item-title" data-i18n="settings.menu.account_title"></span>
+                  <span class="menu-item-subtitle" data-i18n="settings.menu.account_desc"></span>
+                </div>
+              </div>
+              <div class="menu-item-arrow">›</div>
+            </div>
+
+            <!-- Menu Card 2: Alexa Devices -->
+            <div id="nav_devices" class="menu-item" role="button" tabindex="0">
+              <div class="menu-item-content">
+                <div class="menu-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                    <circle cx="12" cy="14" r="4"></circle>
+                    <line x1="12" y1="6" x2="12.01" y2="6"></line>
+                  </svg>
+                </div>
+                <div class="menu-item-text">
+                  <span class="menu-item-title" data-i18n="settings.menu.devices_title"></span>
+                  <span class="menu-item-subtitle" data-i18n="settings.menu.devices_desc"></span>
+                </div>
+              </div>
+              <div class="menu-item-arrow">›</div>
+            </div>
+
+            <!-- Menu Card 3: Diagnostics & Logs -->
+            <div id="nav_debug" class="menu-item" role="button" tabindex="0">
+              <div class="menu-item-content">
+                <div class="menu-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                  </svg>
+                </div>
+                <div class="menu-item-text">
+                  <span class="menu-item-title" data-i18n="settings.menu.debug_title"></span>
+                  <span class="menu-item-subtitle" data-i18n="settings.menu.debug_desc"></span>
+                </div>
+              </div>
+              <div class="menu-item-arrow">›</div>
+            </div>
+
+          </div>
+        </fieldset>
+      </form>
     </div>
 
-    <div class="homey-form-group">
-      <fieldset class="homey-form-fieldset">
-        <div class="homey-form-legend-container">
-          <legend class="homey-form-legend" data-i18n="settings.connection.title"></legend>
-          <!-- <button id="reconnectWS" class="homey-button-secondary-small"
-              data-i18n="settings.connection.reconnectWS"></button> -->
-          <button id="refresh" class="homey-button-secondary-small" data-i18n="settings.connection.refresh"></button>
+    <!-- View 1: Account & Connection -->
+    <div id="view-account" class="view">
+      <!-- MANDATORY Back button -->
+      <div class="menu-item back-item back-btn" role="button" tabindex="0">
+        <div class="menu-item-arrow">‹</div>
+        <div class="menu-item-text">
+          <span class="menu-item-title" data-i18n="settings.common.back"></span>
+        </div>
+      </div>
+
+      <header class="homey-header" style="margin-top: 10px; margin-bottom: 20px;">
+        <h1 class="homey-title" data-i18n="settings.account.title"></h1>
+        <p class="subtitle" data-i18n="settings.account.subtitle"></p>
+      </header>
+
+      <!-- Status Card -->
+      <div class="status-card">
+        <div class="status-header">
+          <span class="status-header-title" data-i18n="settings.account.status_card_title"></span>
         </div>
 
-        <div>
-          - <span id="server"></span>
-        </div>
-        <div>
-          - <span id="ws"></span>
+        <div class="info-row">
+          <span class="info-label" data-i18n="settings.account.unique_id_label"></span>
+          <span id="account-unique-id" class="info-value mono">-</span>
         </div>
 
-      </fieldset>
+        <div class="info-row">
+          <span class="info-label" data-i18n="settings.account.region_label"></span>
+          <span id="account-region" class="info-value">-</span>
+        </div>
+
+        <div class="info-row">
+          <span class="info-label" data-i18n="settings.account.domain_label"></span>
+          <span id="account-detailed-domain" class="info-value mono">-</span>
+        </div>
+
+        <div class="info-row">
+          <span class="info-label" data-i18n="settings.account.server_label"></span>
+          <span id="server-status-badge" class="status-badge loading">-</span>
+        </div>
+
+        <div class="info-row">
+          <span class="info-label" data-i18n="settings.account.ws_label"></span>
+          <span id="ws-status-badge" class="status-badge loading">-</span>
+        </div>
+
+        <div class="info-row">
+          <span class="info-label" data-i18n="settings.account.last_checked_label"></span>
+          <span id="account-last-checked" class="info-value">-</span>
+        </div>
+
+        <div class="button-group">
+          <button id="btn-refresh-status" type="button" class="homey-button-secondary-shadow homey-button-small">
+            <span data-i18n="settings.account.refresh_button"></span>
+            <span id="refresh-spinner" class="loading-spinner" style="display: none;"></span>
+          </button>
+          <button id="btn-reconnect-push" type="button" class="homey-button-secondary-shadow homey-button-small">
+            <span data-i18n="settings.account.reconnect_button"></span>
+            <span id="reconnect-spinner" class="loading-spinner" style="display: none;"></span>
+          </button>
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- Danger Zone: Disconnect Session -->
+      <div class="notice-box warning">
+        <h4 data-i18n="settings.account.disconnect_notice_title"></h4>
+        <span data-i18n="settings.account.disconnect_notice_desc"></span>
+      </div>
+
+      <div class="homey-form-group">
+        <button id="btn-disconnect" type="button" class="homey-button-danger-shadow-full">
+          <span data-i18n="settings.account.disconnect_button"></span>
+          <span id="disconnect-spinner" class="loading-spinner" style="display: none;"></span>
+        </button>
+      </div>
     </div>
 
-    <div class="homey-form-group">
-      <fieldset class="homey-form-fieldset">
-        <div class="homey-form-legend-container">
-          <legend class="homey-form-legend" data-i18n="settings.devices.title"></legend>
-          <button id="save" class="homey-button-secondary-small" data-i18n="settings.devices.link"></button>
+    <!-- View 2: Alexa Devices -->
+    <div id="view-devices" class="view">
+      <!-- MANDATORY Back button -->
+      <div class="menu-item back-item back-btn" role="button" tabindex="0">
+        <div class="menu-item-arrow">‹</div>
+        <div class="menu-item-text">
+          <span class="menu-item-title" data-i18n="settings.common.back"></span>
         </div>
-        <div>
-          <span id="devices" data-i18n="settings.devices.text"></span>
-        </div>
-      </fieldset>
+      </div>
+
+      <header class="homey-header" style="margin-top: 10px; margin-bottom: 20px;">
+        <h1 class="homey-title" data-i18n="settings.devices.title"></h1>
+        <p class="subtitle" data-i18n="settings.devices.subtitle"></p>
+      </header>
+
+      <div class="notice-box info">
+        <h4 data-i18n="settings.devices.notice_title"></h4>
+        <span data-i18n="settings.devices.notice_desc"></span>
+      </div>
+
+      <div class="homey-form-group">
+        <button id="btn-export-devices" type="button" class="homey-button-primary-shadow-full">
+          <span id="export-text" data-i18n="settings.devices.export_button"></span>
+          <span id="export-spinner" class="loading-spinner" style="display: none;"></span>
+        </button>
+      </div>
     </div>
 
-    <!-- Debug Section -->
-    <div class="homey-form-group">
-      <fieldset class="homey-form-fieldset">
-        <legend class="homey-form-legend" data-i18n="settings.debug.title">Debug</legend>
+    <!-- View 3: Diagnostics & Logs -->
+    <div id="view-debug" class="view">
+      <!-- MANDATORY Back button -->
+      <div class="menu-item back-item back-btn" role="button" tabindex="0">
+        <div class="menu-item-arrow">‹</div>
+        <div class="menu-item-text">
+          <span class="menu-item-title" data-i18n="settings.common.back"></span>
+        </div>
+      </div>
 
-        <div class="homey-form-group">
-          <fieldset class="homey-form-checkbox-set">
-            <label class="homey-form-checkbox">
-              <input class="homey-form-checkbox-input" type="checkbox" id="enableFileLogging"
-                name="enableFileLogging" />
-              <span class="homey-form-checkbox-checkmark"></span>
-              <span class="homey-form-checkbox-text" data-i18n="settings.debug.enableFileLogging.title">Enable File
-                Logging</span>
+      <header class="homey-header" style="margin-top: 10px; margin-bottom: 20px;">
+        <h1 class="homey-title" data-i18n="settings.debug.title"></h1>
+        <p class="subtitle" data-i18n="settings.debug.subtitle"></p>
+      </header>
+
+      <!-- Logging Configuration Card -->
+      <div class="homey-form-group">
+        <fieldset class="homey-form-fieldset">
+          <legend class="homey-form-legend" data-i18n="settings.debug.logging_title"></legend>
+
+          <div class="setting-toggle-row">
+            <div class="setting-toggle-info">
+              <span class="setting-toggle-label" data-i18n="settings.debug.enableLogging.title"></span>
+              <p class="setting-toggle-desc" data-i18n="settings.debug.enableLogging.description"></p>
+            </div>
+            <label class="toggle-switch" for="enableDebugLogging">
+              <input type="checkbox" id="enableDebugLogging" name="enableDebugLogging" />
+              <span class="toggle-slider"></span>
             </label>
-          </fieldset>
-          <p class="homey-subtitle" data-i18n="settings.debug.enableFileLogging.description">
-            Write debug logs to a local file for troubleshooting. Disable in production to reduce resource usage.
-          </p>
-        </div>
-
-        <div class="warning-box">
-          <span data-i18n="settings.debug.restartWarning">Changes to this setting require an app restart to take
-            effect.</span>
-        </div>
-
-        <!-- Log files section -->
-        <div class="log-section">
-          <div id="logExists" class="hidden">
-            <div class="log-summary">
-              <span data-i18n="settings.debug.totalSize">Total size:</span>
-              <span id="totalSize" class="total-size"></span>
-              <span id="fileCount"></span>
-            </div>
-
-            <div id="logFileList" class="log-file-list">
-              <!-- Log files will be dynamically inserted here -->
-            </div>
-
-            <div id="deleteAllSection" class="delete-all-section hidden">
-              <button type="button" class="homey-button-danger-small" id="btnDeleteAll"
-                data-i18n="settings.debug.deleteAll">Delete All Logs</button>
-            </div>
           </div>
 
-          <div id="noLog" class="no-log hidden" data-i18n="settings.debug.noLogFile">
-            No log file found. Enable file logging and restart the app to start logging.
+          <div id="logLevelGroup" class="homey-form-group" style="margin-top: 14px;">
+            <label class="homey-form-label" for="selectLogLevel" data-i18n="settings.debug.logLevel.title"></label>
+            <select id="selectLogLevel" class="homey-form-select">
+              <option value="INFO" data-i18n="settings.debug.logLevel.info"></option>
+              <option value="DEBUG" data-i18n="settings.debug.logLevel.debug"></option>
+            </select>
+            <p class="setting-toggle-desc" data-i18n="settings.debug.logLevel.description"></p>
           </div>
-        </div>
-      </fieldset>
+
+          <div class="notice-box info" style="margin-top: 12px;">
+            <span data-i18n="settings.debug.privacyNotice"></span>
+          </div>
+        </fieldset>
+      </div>
+
+      <!-- Log Files Management Section -->
+      <div class="homey-form-group" style="margin-top: 20px;">
+        <fieldset class="homey-form-fieldset">
+          <legend class="homey-form-legend" data-i18n="settings.debug.log_files_title"></legend>
+
+          <div class="log-section">
+            <div id="log-exists-section" class="hidden">
+              <div class="log-summary">
+                <div>
+                  <span data-i18n="settings.debug.totalSize"></span>
+                  <span id="totalSize" class="total-size">-</span>
+                </div>
+                <span id="fileCount" class="log-file-count"></span>
+              </div>
+
+              <div id="logFileList" class="log-file-list">
+                <!-- Log files dynamically inserted here -->
+              </div>
+
+              <div id="logActionsSection" class="log-actions-section">
+                <button type="button" class="homey-button-secondary-shadow homey-button-small" id="btnRefreshLogs">
+                  <span data-i18n="settings.debug.refresh"></span>
+                  <span id="refresh-logs-spinner" class="loading-spinner" style="display: none;"></span>
+                </button>
+                <button type="button" class="homey-button-danger-shadow homey-button-small" id="btnDeleteAll">
+                  <span data-i18n="settings.debug.deleteAll"></span>
+                  <span id="delete-all-spinner" class="loading-spinner" style="display: none;"></span>
+                </button>
+              </div>
+            </div>
+
+            <div id="no-log-section" class="no-log hidden">
+              <p data-i18n="settings.debug.noLogFile" style="margin: 0 0 12px 0;"></p>
+              <button type="button" class="homey-button-secondary-shadow homey-button-small" id="btnRefreshNoLogs">
+                <span data-i18n="settings.debug.refresh"></span>
+                <span id="refresh-no-logs-spinner" class="loading-spinner" style="display: none;"></span>
+              </button>
+            </div>
+          </div>
+        </fieldset>
+      </div>
     </div>
 
-    <div class="save-status" id="saveStatus" data-i18n="settings.saved">Settings saved</div>
   </div>
 
-  <div class="footer">
-    <button id="disconnect" class="homey-button-primary-full" data-i18n="settings.disconnect.button"></button>
-  </div>
+  <!-- Toast Notification Container (Fixed at bottom) -->
+  <div id="toast" class="toast"></div>
 
   <script type="text/javascript">
-    // a method named 'onHomeyReady' must be present in your code
+    /**
+     * Entry point called when the Homey environment is initialized and ready.
+     * 
+     * @public
+     * @function onHomeyReady
+     * @param {Object} Homey - Homey Settings API instance (mandatory).
+     * @returns {void}
+     * @example
+     * // Called automatically by Homey Settings client framework
+     * onHomeyReady(Homey);
+     */
     function onHomeyReady(Homey) {
-      // Tell Homey we're ready to be displayed
       Homey.ready();
 
-      var serverElement = document.getElementById("server");
-      var wsElement = document.getElementById("ws");
-      var installUniqueIdElement = document.getElementById("installUniqueId");
-      var saveElement = document.getElementById("save");
-      var disconnectElement = document.getElementById("disconnect");
-      var refreshElement = document.getElementById("refresh");
-      //var reconnectWSElement = document.getElementById("reconnectWS");
+      // ==========================================
+      // 1. DOM Elements Reference
+      // ==========================================
+      const viewMenu = document.getElementById('view-menu');
+      const viewAccount = document.getElementById('view-account');
+      const viewDevices = document.getElementById('view-devices');
+      const viewDebug = document.getElementById('view-debug');
+      const views = [viewMenu, viewAccount, viewDevices, viewDebug];
 
-      // Debug section elements
-      var enableFileLoggingEl = document.getElementById('enableFileLogging');
-      var saveStatusEl = document.getElementById('saveStatus');
-      var logExistsEl = document.getElementById('logExists');
-      var noLogEl = document.getElementById('noLog');
-      var totalSizeEl = document.getElementById('totalSize');
-      var fileCountEl = document.getElementById('fileCount');
-      var logFileListEl = document.getElementById('logFileList');
-      var deleteAllSectionEl = document.getElementById('deleteAllSection');
-      var btnDeleteAll = document.getElementById('btnDeleteAll');
+      const navAccount = document.getElementById('nav_account');
+      const navDevices = document.getElementById('nav_devices');
+      const navDebug = document.getElementById('nav_debug');
 
-      // Load the stored setting and populate the input on load
-      Homey.get("installUniqueId", function (err, value) {
-        if (err) return Homey.alert(err);
-        installUniqueIdElement.value = value || "";
-      });
+      const serverStatusBadge = document.getElementById('server-status-badge');
+      const wsStatusBadge = document.getElementById('ws-status-badge');
+      const accountUniqueId = document.getElementById('account-unique-id');
+      const accountRegion = document.getElementById('account-region');
+      const accountDetailedDomain = document.getElementById('account-detailed-domain');
+      const accountLastChecked = document.getElementById('account-last-checked');
 
-      // Load enableFileLogging setting
-      Homey.get('enableFileLogging', function (err, value) {
-        if (err) return Homey.alert(err);
-        enableFileLoggingEl.checked = value === true;
-      });
+      const btnRefreshStatus = document.getElementById('btn-refresh-status');
+      const refreshSpinner = document.getElementById('refresh-spinner');
+      const btnReconnectPush = document.getElementById('btn-reconnect-push');
+      const reconnectSpinner = document.getElementById('reconnect-spinner');
+      const btnDisconnect = document.getElementById('btn-disconnect');
+      const disconnectSpinner = document.getElementById('disconnect-spinner');
 
-      Homey.api('GET', '/getServerStatus', undefined, (err, result) => {
-        if (err) return Homey.alert(err);
-        serverElement.textContent = result.msg;
-      });
+      const btnExportDevices = document.getElementById('btn-export-devices');
+      const exportSpinner = document.getElementById('export-spinner');
 
-      Homey.api('GET', '/getWebSocketStatus', undefined, (err, result) => {
-        if (err) return Homey.alert(err);
-        wsElement.textContent = result.msg;
-      });
+      const enableDebugLoggingEl = document.getElementById('enableDebugLogging');
+      const selectLogLevelEl = document.getElementById('selectLogLevel');
+      const logLevelGroupEl = document.getElementById('logLevelGroup');
+      const logExistsSection = document.getElementById('log-exists-section');
+      const noLogSection = document.getElementById('no-log-section');
+      const totalSizeEl = document.getElementById('totalSize');
+      const fileCountEl = document.getElementById('fileCount');
+      const logFileListEl = document.getElementById('logFileList');
+      const logActionsSection = document.getElementById('logActionsSection');
+      const btnRefreshLogs = document.getElementById('btnRefreshLogs');
+      const refreshLogsSpinner = document.getElementById('refresh-logs-spinner');
+      const btnRefreshNoLogs = document.getElementById('btnRefreshNoLogs');
+      const refreshNoLogsSpinner = document.getElementById('refresh-no-logs-spinner');
+      const btnDeleteAll = document.getElementById('btnDeleteAll');
+      const deleteAllSpinner = document.getElementById('delete-all-spinner');
 
-      // Format date for display
-      function formatDate(isoString) {
-        var date = new Date(isoString);
-        return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      // ==========================================
+      // 2. View Switching Logic
+      // ==========================================
+
+      /**
+       * Switches the active SPA view.
+       * 
+       * @private
+       * @function _showView
+       * @param {HTMLElement} targetView - The DOM element of the view to activate (mandatory).
+       * @returns {void}
+       * @example
+       * _showView(viewAccount);
+       */
+      function _showView(targetView) {
+        views.forEach(v => {
+          if (v) v.classList.remove('is-active');
+        });
+        if (targetView) {
+          targetView.classList.add('is-active');
+        }
+        window.scrollTo(0, 0);
       }
 
-      // Create a log file item element
-      function createLogFileItem(file) {
-        var item = document.createElement('div');
-        item.className = 'log-file-item';
-        item.dataset.index = file.index;
+      // Main Menu navigation handlers
+      navAccount.addEventListener('click', function () {
+        _showView(viewAccount);
+        _loadAccountStatus();
+      });
 
-        item.innerHTML =
-          '<div class="log-file-info">' +
-          '<div class="log-file-name">' + file.name + '</div>' +
-          '<div class="log-file-meta">' + file.sizeFormatted + ' • ' + formatDate(file.modified) + '</div>' +
-          '</div>' +
-          '<div class="log-file-actions">' +
-          '<button type="button" class="homey-button-secondary-small" data-action="download" data-index="' + file.index + '" data-i18n="settings.debug.download">Download</button>' +
-          '<button type="button" class="homey-button-danger-small" data-action="delete" data-index="' + file.index + '" data-i18n="settings.debug.delete">Delete</button>' +
-          '</div>';
+      navDevices.addEventListener('click', function () {
+        _showView(viewDevices);
+      });
 
-        return item;
+      navDebug.addEventListener('click', function () {
+        _showView(viewDebug);
+        _loadLoggingSetting();
+        _loadLogStatus();
+      });
+
+      // Back button handlers
+      document.querySelectorAll('.back-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+          _showView(viewMenu);
+        });
+      });
+
+      // ==========================================
+      // 3. Toast Notification Helper
+      // ==========================================
+
+      /**
+       * Displays a floating toast notification at the bottom of the screen.
+       * 
+       * @private
+       * @function _showToast
+       * @param {string} message - Text message to be displayed (mandatory).
+       * @param {'success' | 'error' | 'warning'} [type='success'] - Style category (optional).
+       * @returns {void}
+       * @example
+       * _showToast('Settings saved', 'success');
+       */
+      function _showToast(message, type = 'success') {
+        if (!toastEl) return;
+
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+
+        toastEl.textContent = message;
+        toastEl.classList.remove('success', 'error', 'warning', 'show');
+        toastEl.classList.add(type);
+
+        // Force browser reflow to trigger CSS animation smoothly
+        void toastEl.offsetWidth;
+
+        toastEl.classList.add('show');
+
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 3000);
       }
 
-      // Check log file status
-      function checkLogStatus() {
-        Homey.api('GET', '/log/status', null, function (err, result) {
+      // ==========================================
+      // 4. Utility Functions
+      // ==========================================
+
+      /**
+       * Formats an ISO date string into locale-friendly date and time.
+       * 
+       * @private
+       * @function _formatDate
+       * @param {string} isoString - ISO formatted timestamp (mandatory).
+       * @returns {string} Formatted date and time string.
+       * @example
+       * const dateStr = _formatDate('2026-08-20T20:30:00.000Z');
+       */
+      function _formatDate(isoString) {
+        if (!isoString) return '-';
+        try {
+          const date = new Date(isoString);
+          return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        } catch (e) {
+          return isoString;
+        }
+      }
+
+      // ==========================================
+      // 5. Account & Connection Feature
+      // ==========================================
+
+      /**
+       * Fetches and displays the persistent App Unique ID from Homey settings.
+       * 
+       * @private
+       * @function _loadInstallUniqueId
+       * @returns {void}
+       * @example
+       * _loadInstallUniqueId();
+       */
+      function _loadInstallUniqueId() {
+        Homey.get('installUniqueId', function (err, value) {
           if (err) {
-            console.error('Error checking log status:', err);
-            noLogEl.classList.remove('hidden');
-            logExistsEl.classList.add('hidden');
+            console.error('Error fetching installUniqueId:', err);
+            return;
+          }
+          if (accountUniqueId) {
+            accountUniqueId.textContent = value || Homey.__('settings.common.not_available');
+          }
+        });
+      }
+
+      /**
+       * Queries the system status and updates server and push connection indicators.
+       * 
+       * @private
+       * @function _loadAccountStatus
+       * @param {Function} [onComplete] - Optional callback triggered when status check completes.
+       * @returns {void}
+       * @example
+       * _loadAccountStatus(() => console.log('Status updated'));
+       */
+      function _loadAccountStatus(onComplete) {
+        _loadInstallUniqueId();
+
+        serverStatusBadge.className = 'status-badge loading';
+        serverStatusBadge.textContent = Homey.__('settings.common.loading');
+        wsStatusBadge.className = 'status-badge loading';
+        wsStatusBadge.textContent = Homey.__('settings.common.loading');
+
+        Homey.api('GET', '/getSystemStatus', undefined, function (err, result) {
+          if (onComplete) onComplete();
+
+          if (err) {
+            console.error('Error getting system status:', err);
+            serverStatusBadge.className = 'status-badge disconnected';
+            serverStatusBadge.textContent = Homey.__('settings.account.status_disconnected');
+            wsStatusBadge.className = 'status-badge disconnected';
+            wsStatusBadge.textContent = Homey.__('settings.account.status_disconnected');
+            if (accountRegion) accountRegion.textContent = Homey.__('settings.common.not_available');
+            if (accountDetailedDomain) accountDetailedDomain.textContent = Homey.__('settings.common.not_available');
+            accountLastChecked.textContent = _formatDate(new Date().toISOString());
+            _showToast(Homey.__('settings.common.error_generic'), 'error');
             return;
           }
 
-          if (result.exists && result.files && result.files.length > 0) {
-            logExistsEl.classList.remove('hidden');
-            noLogEl.classList.add('hidden');
-
-            // Update summary
-            totalSizeEl.textContent = result.totalSizeFormatted;
-            fileCountEl.textContent = '(' + result.files.length + ' ' + (result.files.length === 1 ? 'file' : 'files') + ')';
-
-            // Clear and rebuild file list
-            logFileListEl.innerHTML = '';
-            result.files.forEach(function (file) {
-              logFileListEl.appendChild(createLogFileItem(file));
-            });
-
-            // Show "Delete All" button only if more than 1 file
-            if (result.files.length > 1) {
-              deleteAllSectionEl.classList.remove('hidden');
-            } else {
-              deleteAllSectionEl.classList.add('hidden');
-            }
-          } else {
-            noLogEl.classList.remove('hidden');
-            logExistsEl.classList.add('hidden');
+          // Update Region & Detailed Marketplace
+          if (accountRegion) {
+            const region = result.configuredRegion || 'amazon.de';
+            let regionText = region;
+            if (region === 'amazon.de') regionText = Homey.__('settings.account.region_eu');
+            else if (region === 'amazon.com') regionText = Homey.__('settings.account.region_na');
+            else if (region === 'amazon.co.jp') regionText = Homey.__('settings.account.region_fe');
+            accountRegion.textContent = regionText;
           }
+
+          if (accountDetailedDomain) {
+            accountDetailedDomain.textContent = result.detailedDomain || Homey.__('settings.common.not_available');
+          }
+
+          // Update Server Status
+          const isServerOk = Boolean(result.server && result.server.status);
+          serverStatusBadge.className = 'status-badge ' + (isServerOk ? 'connected' : 'disconnected');
+          serverStatusBadge.textContent = isServerOk
+            ? Homey.__('settings.account.status_connected')
+            : Homey.__('settings.account.status_disconnected');
+
+          // Update WebSocket / Push Status
+          const isWsOk = Boolean(result.websocket && result.websocket.status);
+          wsStatusBadge.className = 'status-badge ' + (isWsOk ? 'connected' : 'disconnected');
+          wsStatusBadge.textContent = isWsOk
+            ? Homey.__('settings.account.status_connected')
+            : Homey.__('settings.account.status_disconnected');
+
+          // Update timestamp
+          accountLastChecked.textContent = _formatDate(result.timestamp || new Date().toISOString());
         });
       }
 
-      checkLogStatus();
+      // Refresh Status Button
+      btnRefreshStatus.addEventListener('click', function () {
+        btnRefreshStatus.disabled = true;
+        refreshSpinner.style.display = 'inline-block';
 
-      // Save enableFileLogging on change
-      enableFileLoggingEl.addEventListener('change', function () {
-        var value = enableFileLoggingEl.checked;
-        Homey.set('enableFileLogging', value, function (err) {
-          if (err) return Homey.alert(err);
-
-          // Show save confirmation
-          showStatus(Homey.__('settings.saved') || 'Settings saved');
+        _loadAccountStatus(function () {
+          btnRefreshStatus.disabled = false;
+          refreshSpinner.style.display = 'none';
+          _showToast(Homey.__('settings.common.success_generic'), 'success');
         });
       });
 
-      // Handle download action for a specific file
-      function downloadFile(index, button) {
-        button.disabled = true;
+      // Reconnect Push Connection Button
+      btnReconnectPush.addEventListener('click', function () {
+        btnReconnectPush.disabled = true;
+        reconnectSpinner.style.display = 'inline-block';
 
-        Homey.api('GET', '/log/download/' + index, null, function (err, result) {
-          button.disabled = false;
+        Homey.api('POST', '/initPushConnection', undefined, function (err, result) {
+          btnReconnectPush.disabled = false;
+          reconnectSpinner.style.display = 'none';
 
           if (err) {
-            Homey.alert('Error downloading log: ' + err);
+            _showToast(Homey.__('settings.common.error_generic') + ': ' + err, 'error');
             return;
           }
 
-          // result is directly the URL string
-          Homey.openURL(result);
+          _showToast(Homey.__('settings.account.reconnect_started') || result.message, 'success');
+
+          // Refresh status after slight delay for socket reconnection
+          setTimeout(() => {
+            _loadAccountStatus();
+          }, 1500);
         });
-      }
+      });
 
-      // Handle delete action for a specific file
-      function deleteFile(index, button) {
-        var fileName = button.closest('.log-file-item').querySelector('.log-file-name').textContent;
-
-        Homey.confirm(Homey.__('settings.debug.confirmDelete') || 'Delete "' + fileName + '"?', 'warning', function (err, confirmed) {
-          if (err) return;
-          if (!confirmed) return;
-
-          button.disabled = true;
-
-          Homey.api('DELETE', '/log/' + index, null, function (err, result) {
-            button.disabled = false;
-
-            if (err) {
-              Homey.alert('Error deleting log: ' + err);
-              return;
-            }
-
-            if (!result.success) {
-              Homey.alert(result.error || 'Failed to delete log');
-              return;
-            }
-
-            // Refresh status
-            checkLogStatus();
-
-            // Show confirmation
-            showStatus('"' + result.deletedFile + '" ' + (Homey.__('settings.debug.deleted') || 'deleted'));
+      /**
+       * Displays a confirmation prompt using Homey.confirm with window.confirm fallback.
+       *
+       * @private
+       * @function _showConfirmDialog
+       * @param {string} message - Confirmation prompt text (mandatory).
+       * @param {Function} callback - Callback invoked as `(confirmed: boolean)` (mandatory).
+       * @returns {void}
+       * @example
+       * _showConfirmDialog('Delete all logs?', (confirmed) => { ... });
+       */
+      function _showConfirmDialog(message, callback) {
+        if (typeof Homey.confirm === 'function') {
+          Homey.confirm(message, 'warning', function (err, confirmed) {
+            callback(!err && Boolean(confirmed));
           });
+          return;
+        }
+        callback(Boolean(window.confirm(message)));
+      }
+
+      /**
+       * Disconnect from Alexa Button listener.
+       */
+      btnDisconnect.addEventListener('click', function () {
+        _showConfirmDialog(
+          Homey.__('settings.account.confirm_disconnect'),
+          function (confirmed) {
+            if (!confirmed) return;
+
+            btnDisconnect.disabled = true;
+            disconnectSpinner.style.display = 'inline-block';
+
+            Homey.api('POST', '/disconnectAlexa', undefined, function (err) {
+              btnDisconnect.disabled = false;
+              disconnectSpinner.style.display = 'none';
+
+              if (err) {
+                _showToast(Homey.__('settings.common.error_generic') + ': ' + err, 'error');
+                return;
+              }
+
+              _showToast(Homey.__('settings.account.disconnect_success'), 'success');
+              _loadAccountStatus();
+            });
+          }
+        );
+      });
+
+      // ==========================================
+      // 6. Alexa Devices Export Feature
+      // ==========================================
+
+      btnExportDevices.addEventListener('click', function () {
+        btnExportDevices.disabled = true;
+        exportSpinner.style.display = 'inline-block';
+
+        Homey.api('POST', '/createDevicesFile', undefined, function (err, resultUrl) {
+          btnExportDevices.disabled = false;
+          exportSpinner.style.display = 'none';
+
+          if (err) {
+            _showToast(Homey.__('settings.devices.export_error') + ': ' + err, 'error');
+            return;
+          }
+
+          _showToast(Homey.__('settings.devices.export_success'), 'success');
+
+          if (resultUrl && typeof resultUrl === 'string') {
+            Homey.openURL(resultUrl);
+          }
+        });
+      });
+
+      // ==========================================
+      // 7. Diagnostics & Logging Feature
+      // ==========================================
+
+      /**
+       * Updates enabled/disabled visual state of the log level selector.
+       *
+       * @private
+       * @function _updateLogLevelControlState
+       * @param {boolean} enabled - Whether diagnostic logging is enabled (mandatory).
+       * @returns {void}
+       */
+      function _updateLogLevelControlState(enabled) {
+        if (selectLogLevelEl) {
+          selectLogLevelEl.disabled = !enabled;
+        }
+        if (logLevelGroupEl) {
+          logLevelGroupEl.classList.toggle('setting-group-disabled', !enabled);
+        }
+      }
+
+      /**
+       * Loads the current state of `debug_logging_enabled` (with legacy fallback) and `debug_log_level`.
+       *
+       * @private
+       * @function _loadLoggingSetting
+       * @returns {void}
+       * @example
+       * _loadLoggingSetting();
+       */
+      function _loadLoggingSetting() {
+        Homey.get('debug_logging_enabled', function (err, value) {
+          if (err) {
+            console.error('Error fetching debug_logging_enabled:', err);
+            return;
+          }
+
+          if (value === null || value === undefined) {
+            Homey.get('enableFileLogging', function (legacyErr, legacyValue) {
+              const enabled = !legacyErr && (legacyValue === true);
+              enableDebugLoggingEl.checked = enabled;
+              _updateLogLevelControlState(enabled);
+            });
+          } else {
+            const enabled = (value === true);
+            enableDebugLoggingEl.checked = enabled;
+            _updateLogLevelControlState(enabled);
+          }
+        });
+
+        Homey.get('debug_log_level', function (err, level) {
+          if (err) {
+            console.error('Error fetching debug_log_level:', err);
+            return;
+          }
+          selectLogLevelEl.value = (level === 'DEBUG') ? 'DEBUG' : 'INFO';
         });
       }
 
-      // Event delegation for file actions
+      // Live toggle for debug_logging_enabled (immediate effect without app restart)
+      enableDebugLoggingEl.addEventListener('change', function () {
+        const isEnabled = enableDebugLoggingEl.checked;
+        _updateLogLevelControlState(isEnabled);
+
+        Homey.set('debug_logging_enabled', isEnabled, function (err) {
+          if (err) {
+            _showToast(Homey.__('settings.common.error_generic'), 'error');
+            return;
+          }
+
+          _showToast(
+            Homey.__(isEnabled ? 'settings.debug.loggingEnabledToast' : 'settings.debug.loggingDisabledToast'),
+            'success'
+          );
+
+          if (isEnabled) {
+            setTimeout(() => _loadLogStatus(), 250);
+          }
+        });
+      });
+
+      // Live change for debug_log_level (INFO vs DEBUG)
+      selectLogLevelEl.addEventListener('change', function () {
+        const selectedLevel = (selectLogLevelEl.value === 'DEBUG') ? 'DEBUG' : 'INFO';
+        Homey.set('debug_log_level', selectedLevel, function (err) {
+          if (err) {
+            _showToast(Homey.__('settings.common.error_generic'), 'error');
+            return;
+          }
+          _showToast(Homey.__('settings.debug.logLevelSavedToast'), 'success');
+        });
+      });
+
+      /**
+       * Creates a DOM card element representation of a single log file.
+       *
+       * @private
+       * @function _createLogFileItem
+       * @param {Object} file - Log file details object (mandatory).
+       * @param {number} file.index - File index identifier (0 for main, 1+ for backups).
+       * @param {string} file.name - File display name.
+       * @param {string} file.sizeFormatted - Formatted file size string.
+       * @param {string} file.modified - ISO date string of last modification.
+       * @returns {HTMLElement} The created DOM card element.
+       * @example
+       * const card = _createLogFileItem({ index: 0, name: 'echo_debug.log', sizeFormatted: '12 KB', modified: '...' });
+       */
+      function _createLogFileItem(file) {
+        const card = document.createElement('div');
+        card.className = 'log-file-card';
+        card.dataset.index = file.index;
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'log-file-info';
+
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'log-file-title';
+        nameDiv.title = file.name;
+        nameDiv.textContent = file.name;
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'log-file-meta';
+        metaDiv.textContent = file.sizeFormatted + ' • ' + _formatDate(file.modified);
+
+        infoDiv.appendChild(nameDiv);
+        infoDiv.appendChild(metaDiv);
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'log-file-actions';
+
+        const downloadBtn = document.createElement('button');
+        downloadBtn.type = 'button';
+        downloadBtn.className = 'homey-button-secondary-shadow homey-button-small';
+        downloadBtn.dataset.action = 'download';
+        downloadBtn.dataset.index = file.index;
+        downloadBtn.dataset.filename = file.name;
+        downloadBtn.textContent = Homey.__('settings.debug.download');
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'homey-button-danger-shadow homey-button-small';
+        deleteBtn.dataset.action = 'delete';
+        deleteBtn.dataset.index = file.index;
+        deleteBtn.textContent = Homey.__('settings.debug.delete');
+
+        actionsDiv.appendChild(downloadBtn);
+        actionsDiv.appendChild(deleteBtn);
+
+        card.appendChild(infoDiv);
+        card.appendChild(actionsDiv);
+
+        return card;
+      }
+
+      /**
+       * Queries the API for log files existence, sizes, and builds the file list UI.
+       *
+       * @private
+       * @function _loadLogStatus
+       * @param {Function} [callback=null] - Optional completion callback.
+       * @returns {void}
+       * @example
+       * _loadLogStatus();
+       */
+      function _loadLogStatus(callback) {
+        Homey.api('GET', '/log/status', null, function (err, result) {
+          if (err || !result || !result.exists || !result.files || result.files.length === 0) {
+            logExistsSection.classList.add('hidden');
+            noLogSection.classList.remove('hidden');
+            if (typeof callback === 'function') callback();
+            return;
+          }
+
+          noLogSection.classList.add('hidden');
+          logExistsSection.classList.remove('hidden');
+
+          // Update summary with localized singular/plural file label
+          totalSizeEl.textContent = result.totalSizeFormatted || '-';
+          const countUnit = result.files.length === 1
+            ? Homey.__('settings.debug.file_singular')
+            : Homey.__('settings.debug.file_plural');
+          fileCountEl.textContent = '(' + result.files.length + ' ' + countUnit + ')';
+
+          // Rebuild file list
+          logFileListEl.innerHTML = '';
+          result.files.forEach(function (file) {
+            logFileListEl.appendChild(_createLogFileItem(file));
+          });
+
+          // Show 'Delete All' button when more than 1 file exists
+          if (result.files.length > 1) {
+            btnDeleteAll.classList.remove('hidden');
+          } else {
+            btnDeleteAll.classList.add('hidden');
+          }
+
+          if (typeof callback === 'function') callback();
+        });
+      }
+
+      /**
+       * Handles refresh button click with spinner animation and toast notification.
+       * 
+       * @private
+       * @function _handleRefreshLogs
+       * @param {HTMLButtonElement} buttonEl - Clicked refresh button.
+       * @param {HTMLElement} spinnerEl - Corresponding loading spinner element.
+       * @returns {void}
+       * @example
+       * _handleRefreshLogs(btnRefreshLogs, refreshLogsSpinner);
+       */
+      function _handleRefreshLogs(buttonEl, spinnerEl) {
+        if (buttonEl) buttonEl.disabled = true;
+        if (spinnerEl) spinnerEl.style.display = 'inline-block';
+
+        _loadLogStatus(function () {
+          if (buttonEl) buttonEl.disabled = false;
+          if (spinnerEl) spinnerEl.style.display = 'none';
+          _showToast(Homey.__('settings.debug.refresh_success'), 'success');
+        });
+      }
+
+      btnRefreshLogs.addEventListener('click', function () {
+        _handleRefreshLogs(btnRefreshLogs, refreshLogsSpinner);
+      });
+
+      btnRefreshNoLogs.addEventListener('click', function () {
+        _handleRefreshLogs(btnRefreshNoLogs, refreshNoLogsSpinner);
+      });
+
+      /**
+       * Triggers download of a specific log file index, using hidden anchor fallback when needed.
+       *
+       * @private
+       * @function _downloadLogFile
+       * @param {number|string} index - Index of the log file (mandatory).
+       * @param {string} fileName - Display file name for fallback download attribute (mandatory).
+       * @param {HTMLButtonElement} buttonEl - Clicked button element (mandatory).
+       * @returns {void}
+       * @example
+       * _downloadLogFile(0, 'echo_debug.log', btnEl);
+       */
+      function _downloadLogFile(index, fileName, buttonEl) {
+        buttonEl.disabled = true;
+
+        Homey.api('GET', '/log/download/' + index, null, function (err, url) {
+          buttonEl.disabled = false;
+
+          if (err) {
+            _showToast(Homey.__('settings.debug.download_error') + ': ' + err, 'error');
+            return;
+          }
+
+          if (!url || typeof url !== 'string') {
+            _showToast(Homey.__('settings.debug.download_error'), 'error');
+            return;
+          }
+
+          if (typeof Homey.openURL === 'function') {
+            try {
+              Homey.openURL(url);
+              return;
+            } catch (_openErr) {
+              // Fall through to hidden anchor download fallback
+            }
+          }
+
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = fileName || 'echo_debug.log';
+          anchor.style.display = 'none';
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+        });
+      }
+
+      /**
+       * Deletes a specific log file with user confirmation.
+       *
+       * @private
+       * @function _deleteLogFile
+       * @param {number|string} index - Index of the log file to delete (mandatory).
+       * @param {HTMLButtonElement} buttonEl - Clicked button element (mandatory).
+       * @returns {void}
+       * @example
+       * _deleteLogFile(0, btnEl);
+       */
+      function _deleteLogFile(index, buttonEl) {
+        _showConfirmDialog(
+          Homey.__('settings.debug.confirmDelete'),
+          function (confirmed) {
+            if (!confirmed) return;
+
+            buttonEl.disabled = true;
+
+            Homey.api('DELETE', '/log/' + index, null, function (err, result) {
+              buttonEl.disabled = false;
+
+              if (err || !result || !result.success) {
+                _showToast(Homey.__('settings.debug.delete_error'), 'error');
+                return;
+              }
+
+              _showToast(
+                '"' + (result.deletedFile || '') + '" ' + Homey.__('settings.debug.deleted'),
+                'success'
+              );
+              _loadLogStatus();
+            });
+          }
+        );
+      }
+
+      // Event delegation for log file download & delete buttons
       logFileListEl.addEventListener('click', function (e) {
-        var button = e.target.closest('button[data-action]');
+        const button = e.target.closest('button[data-action]');
         if (!button) return;
 
-        var action = button.dataset.action;
-        var index = button.dataset.index;
+        const action = button.dataset.action;
+        const index = button.dataset.index;
+        const fileName = button.dataset.filename || '';
 
         if (action === 'download') {
-          downloadFile(index, button);
+          _downloadLogFile(index, fileName, button);
         } else if (action === 'delete') {
-          deleteFile(index, button);
+          _deleteLogFile(index, button);
         }
       });
 
-      // Delete all logs
+      // Delete all log files handler
       btnDeleteAll.addEventListener('click', function () {
-        Homey.confirm(Homey.__('settings.debug.confirmDeleteAll') || 'Delete all log files?', 'warning', function (err, confirmed) {
-          if (err) return;
-          if (!confirmed) return;
+        _showConfirmDialog(
+          Homey.__('settings.debug.confirmDeleteAll'),
+          function (confirmed) {
+            if (!confirmed) return;
 
-          btnDeleteAll.disabled = true;
+            btnDeleteAll.disabled = true;
+            deleteAllSpinner.style.display = 'inline-block';
 
-          Homey.api('DELETE', '/log/all', null, function (err, result) {
-            btnDeleteAll.disabled = false;
+            Homey.api('DELETE', '/log/all', null, function (err, result) {
+              btnDeleteAll.disabled = false;
+              deleteAllSpinner.style.display = 'none';
 
-            if (err) {
-              Homey.alert('Error deleting logs: ' + err);
-              return;
-            }
+              if (err || !result || !result.success) {
+                _showToast(Homey.__('settings.debug.delete_error'), 'error');
+                return;
+              }
 
-            if (!result.success) {
-              Homey.alert(result.error || 'Failed to delete logs');
-              return;
-            }
-
-            // Refresh status
-            checkLogStatus();
-
-            // Show confirmation
-            showStatus(result.deletedCount + ' ' + (Homey.__('settings.debug.filesDeleted') || 'log file(s) deleted'));
-          });
-        });
+              _showToast(
+                (result.deletedCount || 0) + ' ' + Homey.__('settings.debug.filesDeleted'),
+                'success'
+              );
+              _loadLogStatus();
+            });
+          }
+        );
       });
 
-      // Show status message
-      function showStatus(message) {
-        saveStatusEl.textContent = message;
-        saveStatusEl.classList.add('visible');
-        setTimeout(function () {
-          saveStatusEl.classList.remove('visible');
-        }, 2000);
-      }
-
-      // reconnectWSElement.addEventListener("click", function (e) {
-      //   Homey.api('POST', '/initPushConnection', undefined, (err, result) => {
-      //     if (err) {
-      //       Homey.alert(err);
-      //       return;
-      //     }
-
-      //     Homey.api('GET', '/getWebSocketStatus', undefined, (err, result) => {
-      //       if (err) return Homey.alert(err);
-      //       wsElement.textContent = result.msg;
-      //     });
-
-      //     // Show success message
-      //     Homey.alert(result.message);
-      //   });
-      // });
-
-      refreshElement.addEventListener("click", function (e) {
-        Homey.api('GET', '/getServerStatus', undefined, (err, result) => {
-          if (err) return Homey.alert(err);
-          serverElement.textContent = result.msg;
-        });
-
-        Homey.api('GET', '/getWebSocketStatus', undefined, (err, result) => {
-          if (err) return Homey.alert(err);
-          wsElement.textContent = result.msg;
-        });
-      });
-
-
-      saveElement.addEventListener("click", function (e) {
-        Homey.api('POST', '/createDevicesFile', undefined, (err, result) => {
-          if (err) return Homey.alert(err);
-          Homey.openURL(result);
-        });
-      });
-
-      disconnectElement.addEventListener("click", function (e) {
-        Homey.api('POST', '/disconnectAlexa', undefined, (err, result) => {
-          if (err) return Homey.alert(err);
-
-          Homey.api('GET', '/getServerStatus', undefined, (err, result) => {
-            if (err) return Homey.alert(err);
-            serverElement.textContent = result.msg;
-          });
-
-          Homey.api('GET', '/getWebSocketStatus', undefined, (err, result) => {
-            if (err) return Homey.alert(err);
-            wsElement.textContent = result.msg;
-          });
-        });
-      });
+      // ==========================================
+      // 8. Initial Load
+      // ==========================================
+      _loadInstallUniqueId();
     }
   </script>
 </body>

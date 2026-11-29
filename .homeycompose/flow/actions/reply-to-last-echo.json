@@ -1,22 +1,23 @@
 {
   "title": {
-    "en": "Echo speak by serial number"
+    "en": "Reply on last called Echo",
+    "it": "Rispondi sull'ultimo Echo chiamato"
   },
   "hint": {
-        "en": "Choose the text that your Echo will say.",
-        "it": "Scegli il testo da far procnunciare al tuo Echo."
+    "en": "Speaks, announces, or whispers a message on the last Echo device that responded to a voice command.",
+    "it": "Pronuncia, annuncia o sussurra un messaggio sull'ultimo dispositivo Echo che ha risposto a un comando vocale."
   },
   "titleFormatted": {
-    "en": "Echo device n. [[serial-number]] will [[type-speak]]: [[message]]",
-    "it": "Il dispositivo Echo n. [[serial-number]] [[type-speak]]: [[message]]"
+    "en": "The last called Echo will [[type-speak]]: [[message]]",
+    "it": "L'ultimo Echo chiamato [[type-speak]]: [[message]]"
   },
   "args": [
     {
       "type": "text",
       "name": "message",
       "placeholder": {
-        "en": "text here your message",
-        "it": "digita qui il tuo messaggio"
+        "en": "Type your reply message here",
+        "it": "Digita qui il tuo messaggio di risposta"
       }
     },
     {
@@ -45,13 +46,6 @@
           }
         }
       ]
-    },
-    {
-      "type": "text",
-      "name": "serial-number",
-      "placeholder": {
-        "en": "Echo Serial Number"
-      }
     }
   ]
 }

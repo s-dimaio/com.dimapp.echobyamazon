@@ -1,6 +1,6 @@
 {
     "id": "com.dimapp.echobyamazon",
-    "version": "2.6.5",
+    "version": "2.7.0",
     "compatibility": ">=12.4.0",
     "sdk": 3,
     "platforms": [
@@ -63,13 +63,13 @@
             "method": "GET",
             "path": "/log/download/:index"
         },
-        "deleteLogFile": {
-            "method": "DELETE",
-            "path": "/log/:index"
-        },
         "deleteAllLogs": {
             "method": "DELETE",
             "path": "/log/all"
+        },
+        "deleteLogFile": {
+            "method": "DELETE",
+            "path": "/log/:index"
         }
     }
 }

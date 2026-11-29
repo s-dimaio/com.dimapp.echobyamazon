@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.dimapp.echobyamazon",
-  "version": "2.6.4",
+  "version": "2.7.0",
   "compatibility": ">=12.4.0",
   "sdk": 3,
   "platforms": [
@@ -64,13 +64,13 @@
       "method": "GET",
       "path": "/log/download/:index"
     },
-    "deleteLogFile": {
-      "method": "DELETE",
-      "path": "/log/:index"
-    },
     "deleteAllLogs": {
       "method": "DELETE",
       "path": "/log/all"
+    },
+    "deleteLogFile": {
+      "method": "DELETE",
+      "path": "/log/:index"
     }
   },
   "flow": {
@@ -87,22 +87,57 @@
         "id": "alexa-disconnect"
       },
       {
-        "id": "echo-activity",
         "title": {
-          "en": "Echo starts an activity",
-          "it": "Echo inizia un'attività"
+          "en": "An Echo device responded to a command",
+          "it": "Un dispositivo Echo ha risposto a un comando"
         },
         "hint": {
-          "en": "Triggered when yout Echo device start an activity",
-          "it": "Si attiva quando il tuo dispositivo Echo risponde ad un comando"
+          "en": "Triggered whenever any Echo device in your Amazon account responds to a voice command.",
+          "it": "Si attiva quando un qualsiasi dispositivo Echo del tuo account Amazon risponde a un comando vocale."
         },
         "tokens": [
+          {
+            "type": "string",
+            "name": "device_name",
+            "title": {
+              "en": "Device Name",
+              "it": "Nome Dispositivo"
+            },
+            "example": {
+              "en": "Living Room Echo",
+              "it": "Echo Salotto"
+            }
+          },
+          {
+            "type": "string",
+            "name": "device_serial",
+            "title": {
+              "en": "Device Serial",
+              "it": "Seriale Dispositivo"
+            },
+            "example": {
+              "en": "G090XG09948232KQ",
+              "it": "G090XG09948232KQ"
+            }
+          },
           {
             "type": "string",
             "name": "command",
             "title": {
               "en": "Command",
               "it": "Comando"
+            },
+            "example": {
+              "en": "What time is it?",
+              "it": "Che ore sono?"
+            }
+          },
+          {
+            "type": "string",
+            "name": "clean_command",
+            "title": {
+              "en": "Clean command",
+              "it": "Comando pulito"
             },
             "example": {
               "en": "What time is it?",
@@ -125,20 +160,236 @@
             "type": "string",
             "name": "domain",
             "title": {
-              "en": "Domain"
+              "en": "Domain",
+              "it": "Dominio"
             },
             "example": {
-              "en": "Global"
+              "en": "Global",
+              "it": "Global"
             }
           },
           {
             "type": "string",
             "name": "intent",
             "title": {
-              "en": "Intent"
+              "en": "Intent",
+              "it": "Intento"
             },
             "example": {
-              "en": "WhatTimeIntent"
+              "en": "WhatTimeIntent",
+              "it": "WhatTimeIntent"
+            }
+          }
+        ],
+        "id": "any-echo-activity"
+      },
+      {
+        "title": {
+          "en": "Any Echo received a specific voice command",
+          "it": "Qualsiasi Echo ha ricevuto un comando vocale specifico"
+        },
+        "titleFormatted": {
+          "en": "You asked any Echo [[match_type]] [[query]]",
+          "it": "Hai chiesto a qualsiasi Echo [[match_type]] [[query]]"
+        },
+        "hint": {
+          "en": "Triggered only when the spoken command on any Echo matches the specified text filter.",
+          "it": "Si attiva solo quando il comando pronunciato su un qualsiasi Echo corrisponde al filtro testuale specificato."
+        },
+        "args": [
+          {
+            "type": "dropdown",
+            "name": "match_type",
+            "values": [
+              {
+                "id": "contains",
+                "label": {
+                  "en": "containing",
+                  "it": "che contiene"
+                }
+              },
+              {
+                "id": "equals",
+                "label": {
+                  "en": "exactly matching",
+                  "it": "esattamente uguale a"
+                }
+              },
+              {
+                "id": "startsWith",
+                "label": {
+                  "en": "starting with",
+                  "it": "che inizia con"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "name": "query",
+            "placeholder": {
+              "en": "e.g. ask Jarvis",
+              "it": "es. chiedi a Jarvis"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "type": "string",
+            "name": "device_name",
+            "title": {
+              "en": "Device Name",
+              "it": "Nome Dispositivo"
+            },
+            "example": {
+              "en": "Living Room Echo",
+              "it": "Echo Salotto"
+            }
+          },
+          {
+            "type": "string",
+            "name": "device_serial",
+            "title": {
+              "en": "Device Serial",
+              "it": "Seriale Dispositivo"
+            },
+            "example": {
+              "en": "G090XG09948232KQ",
+              "it": "G090XG09948232KQ"
+            }
+          },
+          {
+            "type": "string",
+            "name": "command",
+            "title": {
+              "en": "Command",
+              "it": "Comando"
+            },
+            "example": {
+              "en": "alexa ask jarvis what time is it",
+              "it": "alexa chiedi a jarvis che ore sono"
+            }
+          },
+          {
+            "type": "string",
+            "name": "clean_command",
+            "title": {
+              "en": "Clean command",
+              "it": "Comando pulito"
+            },
+            "example": {
+              "en": "ask jarvis what time is it",
+              "it": "chiedi a jarvis che ore sono"
+            }
+          },
+          {
+            "type": "string",
+            "name": "response",
+            "title": {
+              "en": "Response",
+              "it": "Risposta"
+            },
+            "example": {
+              "en": "Sorry, I don't know that.",
+              "it": "Scusa, non lo so."
+            }
+          },
+          {
+            "type": "string",
+            "name": "domain",
+            "title": {
+              "en": "Domain",
+              "it": "Dominio"
+            },
+            "example": {
+              "en": "Global",
+              "it": "Global"
+            }
+          },
+          {
+            "type": "string",
+            "name": "intent",
+            "title": {
+              "en": "Intent",
+              "it": "Intento"
+            },
+            "example": {
+              "en": "FallbackIntent",
+              "it": "FallbackIntent"
+            }
+          }
+        ],
+        "id": "any-echo-command-matched"
+      },
+      {
+        "id": "echo-activity",
+        "title": {
+          "en": "Echo starts an activity",
+          "it": "Echo inizia un'attività"
+        },
+        "hint": {
+          "en": "Triggered when your Echo device starts an activity",
+          "it": "Si attiva quando il tuo dispositivo Echo risponde ad un comando"
+        },
+        "tokens": [
+          {
+            "type": "string",
+            "name": "command",
+            "title": {
+              "en": "Command",
+              "it": "Comando"
+            },
+            "example": {
+              "en": "What time is it?",
+              "it": "Che ore sono?"
+            }
+          },
+          {
+            "type": "string",
+            "name": "clean_command",
+            "title": {
+              "en": "Clean command",
+              "it": "Comando pulito"
+            },
+            "example": {
+              "en": "What time is it?",
+              "it": "Che ore sono?"
+            }
+          },
+          {
+            "type": "string",
+            "name": "response",
+            "title": {
+              "en": "Response",
+              "it": "Risposta"
+            },
+            "example": {
+              "en": "It's eight o'clock",
+              "it": "Sono le otto in punto"
+            }
+          },
+          {
+            "type": "string",
+            "name": "domain",
+            "title": {
+              "en": "Domain",
+              "it": "Dominio"
+            },
+            "example": {
+              "en": "Global",
+              "it": "Global"
+            }
+          },
+          {
+            "type": "string",
+            "name": "intent",
+            "title": {
+              "en": "Intent",
+              "it": "Intento"
+            },
+            "example": {
+              "en": "WhatTimeIntent",
+              "it": "WhatTimeIntent"
             }
           }
         ],
@@ -147,6 +398,125 @@
             "type": "device",
             "name": "device",
             "filter": "driver_id=echo"
+          }
+        ]
+      },
+      {
+        "id": "echo-command-matched",
+        "title": {
+          "en": "Echo received a specific voice command",
+          "it": "Echo ha ricevuto un comando vocale specifico"
+        },
+        "titleFormatted": {
+          "en": "You asked [[match_type]] [[query]]",
+          "it": "Hai chiesto [[match_type]] [[query]]"
+        },
+        "hint": {
+          "en": "Triggered only when the spoken command on this Echo matches the specified text filter.",
+          "it": "Si attiva solo quando il comando pronunciato su questo Echo corrisponde al filtro testuale specificato."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=echo"
+          },
+          {
+            "type": "dropdown",
+            "name": "match_type",
+            "values": [
+              {
+                "id": "contains",
+                "label": {
+                  "en": "containing",
+                  "it": "che contiene"
+                }
+              },
+              {
+                "id": "equals",
+                "label": {
+                  "en": "exactly matching",
+                  "it": "esattamente uguale a"
+                }
+              },
+              {
+                "id": "startsWith",
+                "label": {
+                  "en": "starting with",
+                  "it": "che inizia con"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "name": "query",
+            "placeholder": {
+              "en": "e.g. ask Jarvis",
+              "it": "es. chiedi a Jarvis"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "type": "string",
+            "name": "command",
+            "title": {
+              "en": "Command",
+              "it": "Comando"
+            },
+            "example": {
+              "en": "alexa ask jarvis what time is it",
+              "it": "alexa chiedi a jarvis che ore sono"
+            }
+          },
+          {
+            "type": "string",
+            "name": "clean_command",
+            "title": {
+              "en": "Clean command",
+              "it": "Comando pulito"
+            },
+            "example": {
+              "en": "ask jarvis what time is it",
+              "it": "chiedi a jarvis che ore sono"
+            }
+          },
+          {
+            "type": "string",
+            "name": "response",
+            "title": {
+              "en": "Response",
+              "it": "Risposta"
+            },
+            "example": {
+              "en": "Sorry, I don't know that.",
+              "it": "Scusa, non lo so."
+            }
+          },
+          {
+            "type": "string",
+            "name": "domain",
+            "title": {
+              "en": "Domain",
+              "it": "Dominio"
+            },
+            "example": {
+              "en": "Global",
+              "it": "Global"
+            }
+          },
+          {
+            "type": "string",
+            "name": "intent",
+            "title": {
+              "en": "Intent",
+              "it": "Intento"
+            },
+            "example": {
+              "en": "FallbackIntent",
+              "it": "FallbackIntent"
+            }
           }
         ]
       },
@@ -190,23 +560,24 @@
     "actions": [
       {
         "title": {
-          "en": "Echo speak by serial number"
+          "en": "Reply on last called Echo",
+          "it": "Rispondi sull'ultimo Echo chiamato"
         },
         "hint": {
-          "en": "Choose the text that your Echo will say.",
-          "it": "Scegli il testo da far procnunciare al tuo Echo."
+          "en": "Speaks, announces, or whispers a message on the last Echo device that responded to a voice command.",
+          "it": "Pronuncia, annuncia o sussurra un messaggio sull'ultimo dispositivo Echo che ha risposto a un comando vocale."
         },
         "titleFormatted": {
-          "en": "Echo device n. [[serial-number]] will [[type-speak]]: [[message]]",
-          "it": "Il dispositivo Echo n. [[serial-number]] [[type-speak]]: [[message]]"
+          "en": "The last called Echo will [[type-speak]]: [[message]]",
+          "it": "L'ultimo Echo chiamato [[type-speak]]: [[message]]"
         },
         "args": [
           {
             "type": "text",
             "name": "message",
             "placeholder": {
-              "en": "text here your message",
-              "it": "digita qui il tuo messaggio"
+              "en": "Type your reply message here",
+              "it": "Digita qui il tuo messaggio di risposta"
             }
           },
           {
@@ -235,26 +606,20 @@
                 }
               }
             ]
-          },
-          {
-            "type": "text",
-            "name": "serial-number",
-            "placeholder": {
-              "en": "Echo Serial Number"
-            }
           }
         ],
-        "id": "speak-to-serial"
+        "id": "reply-to-last-echo"
       },
       {
         "id": "echo-speak",
         "highlight": true,
         "title": {
-          "en": "Echo Speak"
+          "en": "Echo Speak",
+          "it": "Echo Parla"
         },
         "hint": {
           "en": "Choose the text that your Echo will say.",
-          "it": "Scegli il testo da far procnunciare al tuo Echo."
+          "it": "Scegli il testo da far pronunciare al tuo Echo."
         },
         "titleFormatted": {
           "en": "Your Alexa device will say [[message]]",
@@ -338,11 +703,12 @@
         "id": "alexa-command",
         "highlight": true,
         "title": {
-          "en": "Alexa Command"
+          "en": "Alexa Command",
+          "it": "Comando Alexa"
         },
         "hint": {
           "en": "Type a command for Alexa.",
-          "it": "Digita un commando per Alexa."
+          "it": "Digita un comando per Alexa."
         },
         "titleFormatted": {
           "en": "Run the command [[command]]",
@@ -359,7 +725,7 @@
             "name": "command",
             "placeholder": {
               "en": "Text here an Alexa command",
-              "it": "Digita qui un commando per Alexa"
+              "it": "Digita qui un comando per Alexa"
             }
           }
         ]
@@ -463,6 +829,26 @@
                 }
               }
             ]
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "is-last-called-echo",
+        "title": {
+          "en": "Device !{{is|is not}} the last called Echo",
+          "it": "Il dispositivo !{{è|non è}} l'ultimo Echo chiamato"
+        },
+        "hint": {
+          "en": "Checks whether this Echo device was the last one to respond to a voice command.",
+          "it": "Verifica se questo dispositivo Echo è stato l'ultimo a rispondere a un comando vocale."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=echo"
           }
         ]
       }

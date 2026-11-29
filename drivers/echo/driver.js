@@ -162,7 +162,8 @@ class EchoDriver extends Homey.Driver {
     }
 
     // Check device online status
-    if (!this.homey.app.echoConnect.isOnLine(serial)) {
+    const isOnline = await this.homey.app.echoConnect.isOnLine(serial);
+    if (!isOnline) {
       this.error(`Driver - ${actionType}ActionCard - ${serial} is offline`);
       throw new Error(this.homey.__("error.offline"));
     }
@@ -312,7 +313,8 @@ class EchoDriver extends Homey.Driver {
       }
 
       // Check device online status
-      if (!this.homey.app.echoConnect.isOnLine(serial)) {
+      const isOnline = await this.homey.app.echoConnect.isOnLine(serial);
+      if (!isOnline) {
         this.error(`Driver - echoDisplayActionCard - ${serial} is offline`);
         throw new Error(this.homey.__("error.offline"));
       }
@@ -405,6 +407,75 @@ class EchoDriver extends Homey.Driver {
 
   }
 
+  /**
+   * Automatically determines the most appropriate default Amazon region
+   * based on Homey's timezone and language settings.
+   * 
+   * @private
+   * @method _getDefaultAmazonRegion
+   * @returns {string} The resolved Amazon domain ('amazon.de', 'amazon.com', or 'amazon.co.jp').
+   * @example
+   * const defaultRegion = this._getDefaultAmazonRegion(); // e.g. 'amazon.de'
+   */
+  _getDefaultAmazonRegion() {
+    // 1. Check if user already has a configured amazonPage in settings
+    const savedAmazonPage = this.homey.settings.get('amazonPage');
+    if (savedAmazonPage && typeof savedAmazonPage === 'string' && savedAmazonPage.trim().length > 0) {
+      return savedAmazonPage;
+    }
+
+    try {
+      // 2. Resolve timezone from Homey clock
+      const timezone = this.homey.clock?.getTimezone?.() || '';
+      this.log(`[EchoDriver:_getDefaultAmazonRegion] Detected Homey timezone: ${timezone}`);
+
+      if (timezone) {
+        if (
+          timezone.startsWith('Europe/') ||
+          timezone.startsWith('Atlantic/') ||
+          timezone.startsWith('Africa/')
+        ) {
+          return 'amazon.de';
+        }
+
+        if (
+          timezone.startsWith('America/') ||
+          timezone.startsWith('US/') ||
+          timezone.startsWith('Canada/')
+        ) {
+          return 'amazon.com';
+        }
+
+        if (
+          timezone.startsWith('Asia/') ||
+          timezone.startsWith('Australia/') ||
+          timezone.startsWith('Pacific/') ||
+          timezone.startsWith('Indian/') ||
+          timezone.startsWith('Antarctica/')
+        ) {
+          return 'amazon.co.jp';
+        }
+      }
+
+      // 3. Fallback check using Homey language
+      const language = this.homey.i18n?.getLanguage?.() || '';
+      this.log(`[EchoDriver:_getDefaultAmazonRegion] Detected Homey language: ${language}`);
+
+      if (language === 'ja') {
+        return 'amazon.co.jp';
+      }
+
+      if (['it', 'de', 'fr', 'es', 'nl', 'sv', 'no', 'da', 'pl'].includes(language)) {
+        return 'amazon.de';
+      }
+
+      return 'amazon.de';
+    } catch (error) {
+      this.error('[EchoDriver:_getDefaultAmazonRegion] Error detecting default region:', error.message);
+      return 'amazon.de';
+    }
+  }
+
   onRepair(session, device) {
     // Argument session is a PairSocket, similar to Driver.onPair
     // Argument device is a Homey.Device that's being repaired
@@ -432,45 +503,53 @@ class EchoDriver extends Homey.Driver {
         });
 
       } catch (err) {
-        this.error('Driver amazonPage - Error initializing Alexa: ', err);
-
+        this.log('Driver amazonPage - Login proxy server ready');
         await session.emit("serverReady");
       }
+    });
+
+    // Provide login parameters on request from custom pair/repair view
+    session.setHandler('getLoginData', async () => {
+      const amazonPage = this._getDefaultAmazonRegion();
+      const loginUrl = this.homey.app.echoConnect.getLoginUrl();
+      this.log(`[EchoDriver:onRepair] getLoginData called - loginUrl: ${loginUrl}, amazonPage: ${amazonPage}`);
+      return {
+        loginUrl: loginUrl,
+        amazonPage: amazonPage
+      };
     });
 
     session.setHandler('showView', async (view) => {
       this.log('onRepair - showView called: ', view);
 
       if (view === "alexa_repair_login") {
+        const amazonPage = this._getDefaultAmazonRegion();
+        const loginUrl = this.homey.app.echoConnect.getLoginUrl();
         await session.emit("dataLogin", {
-          loginUrl: this.homey.app.echoConnect.loginUrl,
-          amazonPage: this.homey.settings.get('amazonPage')
+          loginUrl: loginUrl,
+          amazonPage: amazonPage
         });
       }
 
       if (view === 'opening_loading') {
         try {
           const cookieData = this.homey.settings.get('cookie');
-          const amazonPage = this.homey.settings.get('amazonPage');
+          const amazonPage = this._getDefaultAmazonRegion();
 
           try {
             const isAuthenticated = await this.homey.app.echoConnect.isAuthenticated();
             if (isAuthenticated) {
               this.log('You are already authenticated on Alexa servers');
 
-              // const isPushConnected = this.homey.app.echoConnect.isPushConnected();
+              this.homey.app.disableAllDevices = false;
 
-              // if (isPushConnected === false) {
-              //   this.log('initPushMessage called!')
-              //   this.homey.app.echoConnect.initPushMessage()
-              // }
-
-              // Test - call initPushMessage every time
-              this.log('initPushMessage called!')
-              this.homey.app.echoConnect.initPushMessage()
+              if (!this.homey.app.echoConnect.isPushConnected()) {
+                this.log('[EchoDriver:onRepair] Push not connected, calling initPushMessage');
+                this.homey.app.echoConnect.initPushMessage();
+              }
 
               device.setAvailable().catch(this.error);
-              session.done();
+              session.done().catch(this.error);
 
             } else {
               this.log('You need to re-authenticate.');
@@ -489,12 +568,12 @@ class EchoDriver extends Homey.Driver {
               });
             }
           } catch (error) {
-            this.error('An error occurred:', error);
+            this.log('onRepair - Authentication required, displaying repair login view');
             await session.showView('alexa_repair_login');
           }
 
         } catch (err) {
-          this.error('Error initializing Alexa: ', err);
+          this.log('onRepair - Opening login view');
           await session.showView('alexa_repair_login');
         }
       }
@@ -530,8 +609,7 @@ class EchoDriver extends Homey.Driver {
         });
 
       } catch (err) {
-        this.error('Driver amazonPage - Error initializing Alexa: ', err);
-
+        this.log('Driver amazonPage - Login proxy server ready');
         await session.emit("serverReady");
       }
     });
@@ -554,13 +632,26 @@ class EchoDriver extends Homey.Driver {
       }
     });
 
+    // Provide login parameters on request from custom pair/repair view
+    session.setHandler('getLoginData', async () => {
+      const amazonPage = this._getDefaultAmazonRegion();
+      const loginUrl = this.homey.app.echoConnect.getLoginUrl();
+      this.log(`[EchoDriver:onPair] getLoginData called - loginUrl: ${loginUrl}, amazonPage: ${amazonPage}`);
+      return {
+        loginUrl: loginUrl,
+        amazonPage: amazonPage
+      };
+    });
+
     session.setHandler('showView', async (view) => {
       this.log('onPair - showView called: ', view);
 
       if (view === "alexa_login") {
+        const amazonPage = this._getDefaultAmazonRegion();
+        const loginUrl = this.homey.app.echoConnect.getLoginUrl();
         await session.emit("dataLogin", {
-          loginUrl: this.homey.app.echoConnect.loginUrl,
-          amazonPage: this.homey.settings.get('amazonPage')
+          loginUrl: loginUrl,
+          amazonPage: amazonPage
         });
       }
 
@@ -568,7 +659,7 @@ class EchoDriver extends Homey.Driver {
       if (view === 'opening_loading') {
         try {
           const cookieData = this.homey.settings.get('cookie');
-          const amazonPage = this.homey.settings.get('amazonPage');
+          const amazonPage = this._getDefaultAmazonRegion();
 
           try {
             const isAuthenticated = await this.homey.app.echoConnect.isAuthenticated();
@@ -601,12 +692,12 @@ class EchoDriver extends Homey.Driver {
               });
             }
           } catch (error) {
-            this.error('An error occurred:', error);
+            this.log('onPair - Authentication required, displaying login view');
             await session.showView('alexa_login');
           }
 
         } catch (err) {
-          this.error('Error initializing Alexa: ', err);
+          this.log('onPair - Opening login view');
           await session.showView('alexa_login');
         }
       }

@@ -186,6 +186,7 @@ class EchoDevice extends Homey.Device {
       if (this.albumArt) {
         this.albumArt.setUrl(null);
         await this.albumArt.update();
+        await this.setAlbumArtImage(this.albumArt);
       }
 
       await Promise.all([
@@ -261,6 +262,7 @@ class EchoDevice extends Homey.Device {
       if (this.albumArt) {
         this.albumArt.setUrl(artworkUrl);
         await this.albumArt.update();
+        await this.setAlbumArtImage(this.albumArt);
       }
 
       // Update all player-related capabilities
@@ -308,6 +310,7 @@ class EchoDevice extends Homey.Device {
         this.log('Device - playerChanged - loading art album ' + track.artwork + ' in ' + this.getData().id);
         this.albumArt.setUrl(track.artwork);
         await this.albumArt.update();
+        await this.setAlbumArtImage(this.albumArt);
 
         this.setCapabilityValue('speaker_artist', track.artist).catch(this.error);
         this.setCapabilityValue('speaker_album', track.album).catch(this.error);
@@ -441,11 +444,11 @@ class EchoDevice extends Homey.Device {
    * @private
    */
   _registerHomeyListener() {
-    const cookieData = this.homey.settings.get('cookie');
-    const amazonPage = this.homey.settings.get('amazonPage');
-
     this.registerCapabilityListener("volume_set", async (value) => {
       this.log('Device - registerHomeyListener - volume_set:', value * 100);
+
+      const cookieData = this.homey.settings.get('cookie');
+      const amazonPage = this.homey.settings.get('amazonPage');
 
       try {
         const isConnected = await this.homey.app.echoConnect.checkAuthenticationAndPush(cookieData, amazonPage);

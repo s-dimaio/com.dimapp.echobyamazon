@@ -4,14 +4,101 @@ const Homey = require('homey');
 const crypto = require('crypto');
 const { EchoConnect } = require('./lib/EchoConnect')
 const { TaskScheduler } = require('./lib/TaskScheduler');
-const FileLogger = require('./lib/FileLogger');
+const LogManager = require('./lib/LogManager');
 
 
 class EchoApp extends Homey.App {
 
   // Configuration constants
   static SCHEDULER_INTERVAL = 8 * 60 * 60 * 1000; // 8 hours
-  static DEBUG_MODE = false;
+
+  /**
+   * Returns the active LogManager instance.
+   *
+   * @public
+   * @returns {LogManager|null} Active LogManager instance or null if uninitialized.
+   * @example
+   * const logManager = this.homey.app.getLogManager();
+   */
+  getLogManager() {
+    return this._logManager || null;
+  }
+
+  /**
+   * Formats arbitrary log arguments into a single string.
+   *
+   * @private
+   * @param {Array<*>} args - Arguments passed to log/error methods (mandatory).
+   * @returns {string} Formatted message string.
+   */
+  _formatLogArgs(args) {
+    return args.map((arg) => {
+      if (arg instanceof Error) {
+        return arg.message || String(arg);
+      }
+      if (typeof arg === 'object' && arg !== null) {
+        try {
+          return JSON.stringify(arg);
+        } catch (_err) {
+          return String(arg);
+        }
+      }
+      return String(arg);
+    }).join(' ');
+  }
+
+  /**
+   * Handles live updates to logging settings without requiring an application restart.
+   *
+   * @private
+   * @param {string} key - The updated settings key (mandatory).
+   * @returns {void}
+   */
+  _handleSettingsChange(key) {
+    if (!this._logManager) {
+      return;
+    }
+
+    if (key === 'debug_logging_enabled') {
+      const enabled = this.homey.settings.get('debug_logging_enabled') === true;
+      this._logManager.setDebugEnabled(enabled);
+    } else if (key === 'debug_log_level') {
+      const level = this.homey.settings.get('debug_log_level');
+      this._logManager.setLogLevel(level);
+    }
+  }
+
+  /**
+   * Overrides Homey.App.log to mirror app logs to LogManager when diagnostic logging is enabled.
+   *
+   * @public
+   * @param {...*} args - Values to log (mandatory).
+   * @returns {void}
+   * @example
+   * this.log('[EchoApp:onInit] Application initialized');
+   */
+  log(...args) {
+    super.log(...args);
+    if (this._logManager && this._logManager.isDebugEnabled()) {
+      this._logManager.writeLog('INFO', 'EchoApp', this._formatLogArgs(args), { mirrorConsole: false });
+    }
+  }
+
+  /**
+   * Overrides Homey.App.error to persist error entries in LogManager when diagnostic logging is enabled.
+   *
+   * @public
+   * @param {...*} args - Error values to log (mandatory).
+   * @returns {void}
+   * @example
+   * this.error('[EchoApp:onInit] Unexpected error:', error.message);
+   */
+  error(...args) {
+    super.error(...args);
+    if (this._logManager && this._logManager.isDebugEnabled()) {
+      this._logManager.writeLog('ERROR', 'EchoApp', this._formatLogArgs(args), { mirrorConsole: false });
+    }
+  }
 
 
   /**
@@ -43,40 +130,9 @@ class EchoApp extends Homey.App {
 
 
   _registerAlexaListener() {
-    this.echoConnect.on('deviceActivity', async (activityData) => {
-      this.log('[registerAlexaListener] deviceActivity listener - activityData:', activityData);
-
-      if (!this.alexaCalledToken) {
-        this.log('[registerAlexaListener] alexaCalledToken not available');
-        return;
-      }
-
-      if (!activityData?.deviceSerial) {
-        this.log('[registerAlexaListener] deviceSerial not found in activityData');
-        return;
-      }
-
-      // Set the token value with the device serial number
-      this.alexaCalledToken.setValue(activityData.deviceSerial)
-        .then(() => {
-          this.log('[registerAlexaListener] Token value set successfully for deviceSerial:', activityData.deviceSerial);
-        })
-        .catch((error) => {
-          this.error('[registerAlexaListener] Error setting token value:', error);
-        });
-
-      // Get the device by serial number
-      const devices = this.homey.drivers.getDriver('echo').getDevices();
-      const device = devices.find(d => d.getData().id === activityData.deviceSerial);
-      if (!device) return; // If not found, exit
-
-      // Activate the Device Trigger Card
-      const echoActivityTrigger = this.homey.flow.getDeviceTriggerCard('echo-activity');
-      await echoActivityTrigger.trigger(device, {
-        command: activityData.command || '',
-        response: activityData.response || '',
-        domain: activityData.domain || '',
-        intent: activityData.intent || ''
+    this.echoConnect.on('deviceActivity', (activityData) => {
+      this._handleDeviceActivity(activityData).catch((error) => {
+        this.error('[EchoApp:_registerAlexaListener] Error in _handleDeviceActivity:', error.message || error);
       });
     });
 
@@ -215,21 +271,31 @@ class EchoApp extends Homey.App {
     const installationId = this._getInstallUniqueId();
     this.log('[onInit] Installation ID:', installationId);
 
-    // Initialize FileLogger if enableFileLogging setting is enabled
-    this.fileLogger = null;
-    const enableFileLogging = this.homey.settings.get('enableFileLogging') === true;
-    if (enableFileLogging) {
-      this.fileLogger = new FileLogger(this.homey, { clearOnStart: false });
-      this.log('[onInit] FileLogger initialized - logging to /userdata/echo_debug.log');
+    // Initialize LogManager (handles migrations, live settings, and async file rotation)
+    this._logManager = new LogManager(this.homey, {
+      appVersion: this.manifest?.version,
+      homeyVersion: this.homey.version
+    });
+
+    this._onSettingsChanged = (key) => this._handleSettingsChange(key);
+    this.homey.settings.on('set', this._onSettingsChanged);
+
+    if (this._logManager.isDebugEnabled()) {
+      this.log(`[EchoApp:onInit] LogManager initialized at level ${this._logManager.getLogLevel()}`);
     }
 
     this.echoConnect = new EchoConnect(
-      EchoApp.DEBUG_MODE, 
-      installationId, 
-      this.fileLogger
+      this._logManager,
+      installationId
     );
 
+    this.lastEchoInteraction = null;
+
     this.alexaCalledToken = null;
+    this.alexaCalledNameToken = null;
+    this.alexaLastCommandToken = null;
+    this.alexaLastResponseToken = null;
+
     this._registerAlexaListener();
 
     const cookieData = this.homey.settings.get('cookie');
@@ -248,13 +314,12 @@ class EchoApp extends Homey.App {
         this.log("[onInit] Scheduler: Task started");
 
         try {
-          const isConnected = await this.echoConnect.checkAuthenticationAndPush(cookieData, amazonPage);
+          const currentCookie = this.homey.settings.get('cookie');
+          const currentAmazonPage = this.homey.settings.get('amazonPage') || 'amazon.de';
+          const isConnected = await this.echoConnect.checkAuthenticationAndPush(currentCookie, currentAmazonPage);
 
           if (isConnected) {
             this.log('[onInit] Scheduler: Alexa is connected');
-            // Test - call initPushMessage every time even if already connected
-            this.echoConnect.initPushMessage();
-
             await this._syncAllDevices();
           } else {
             this.error('[onInit] Scheduler: Alexa is not connected');
@@ -278,63 +343,16 @@ class EchoApp extends Homey.App {
 
         this.log("[onInit] Scheduler: Task finished.");
       },                              // Define an asynchronous task
-      EchoApp.SCHEDULER_INTERVAL,     // Set scheduler interval (4 hours)
-      EchoApp.DEBUG_MODE,             // Enable/Disable logging
-      this.fileLogger);               // Pass FileLogger instance (null if FILE_LOG_MODE is false)
+      EchoApp.SCHEDULER_INTERVAL,     // Set scheduler interval (8 hours)
+      this._logManager);              // Pass LogManager instance for unified live logging
 
     // Start the scheduler
     this.scheduler.start();
 
-
-
-    // Add the ActionCard speak-to-serial
-    this.speakToSerialActionCard = this.homey.flow.getActionCard("speak-to-serial");
-    this.speakToSerialActionCard.registerRunListener(async (args) => {
-      this.log(`[onInit] speakToSerialActionCard: ${JSON.stringify(args, null, 2)}`);
-
-      const serialNumber = args['serial-number'];
-      const message = args.message;
-      const speakType = args['type-speak']; // 'speak', 'announce', or 'whisper'
-
-      this.log(`[onInit] speakToSerialActionCard - Device: ${serialNumber}, Type: ${speakType}, Message: ${message}`);
-
-      try {
-        await this.echoConnect.speakEcho(serialNumber, message, speakType);
-        this.log('[onInit] Speak command sent successfully');
-      } catch (error) {
-        this.error('[onInit] Error sending speak command:', error);
-
-        // Switch based on error.code for specific localized messages
-        switch (error?.code) {
-          case 'INVALID_SERIAL':
-            throw new Error(this.homey.__("error.invalidSerial"));
-
-          case 'TEXT_TOO_LONG':
-            throw new Error(this.homey.__("error.textTooLong"));
-
-          case 'INVALID_MESSAGE':
-            throw new Error(this.homey.__("error.invalidMessage"));
-
-          case 'ERROR_SPEAK':
-            throw new Error(this.homey.__("error.speakCommand"));
-
-          default:
-            // Generic error with description
-            const errorDescription = error?.message || 'Unknown error';
-            throw new Error(`${this.homey.__("error.generic")}: ${errorDescription}`);
-        }
-      }
-    });
-
     this.log('[onInit] isCookieEmptyOrNull:', this.echoConnect.isCookieEmptyOrNull(cookieData));
 
     try {
-      this.alexaCalledToken = await this.homey.flow.createToken("alexa_called_token", {
-        type: "string",
-        title: "Alexa called by",
-      });
-
-      this.log('[onInit] AlexaCalledToken created successfully');
+      await this._initFlowCards();
 
       const isConnected = await this.echoConnect.checkAuthenticationAndPush(cookieData, amazonPage);
 
@@ -362,11 +380,274 @@ class EchoApp extends Homey.App {
     }
   }
 
+  /**
+   * Initializes global Flow tokens, trigger cards, condition cards, and action cards.
+   *
+   * @private
+   * @async
+   * @method _initFlowCards
+   * @returns {Promise<void>} Resolves when all Flow entities and listeners are initialized.
+   * @example
+   * await this._initFlowCards();
+   */
+  async _initFlowCards() {
+    this.alexaCalledToken = await this.homey.flow.createToken('alexa_called_token', {
+      type: 'string',
+      title: this.homey.__('flow.tokens.alexaCalledBy')
+    });
+    this.alexaCalledNameToken = await this.homey.flow.createToken('alexa_called_name_token', {
+      type: 'string',
+      title: this.homey.__('flow.tokens.alexaCalledByName')
+    });
+    this.alexaLastCommandToken = await this.homey.flow.createToken('alexa_last_command_token', {
+      type: 'string',
+      title: this.homey.__('flow.tokens.alexaLastCommand')
+    });
+    this.alexaLastResponseToken = await this.homey.flow.createToken('alexa_last_response_token', {
+      type: 'string',
+      title: this.homey.__('flow.tokens.alexaLastResponse')
+    });
+
+    this.echoActivityTrigger = this.homey.flow.getDeviceTriggerCard('echo-activity');
+    this.anyEchoActivityTrigger = this.homey.flow.getTriggerCard('any-echo-activity');
+
+    this.echoCommandMatchedTrigger = this.homey.flow.getDeviceTriggerCard('echo-command-matched');
+    this.echoCommandMatchedTrigger.registerRunListener((args, state) => this._matchesCommandFilter(args, state));
+
+    this.anyEchoCommandMatchedTrigger = this.homey.flow.getTriggerCard('any-echo-command-matched');
+    this.anyEchoCommandMatchedTrigger.registerRunListener((args, state) => this._matchesCommandFilter(args, state));
+
+    this.isLastCalledEchoCondition = this.homey.flow.getConditionCard('is-last-called-echo');
+    this.isLastCalledEchoCondition.registerRunListener(async (args) => {
+      const deviceSerial = args?.device?.getData?.()?.id;
+      return Boolean(deviceSerial && this.lastEchoInteraction?.serial === deviceSerial);
+    });
+
+    this.replyToLastEchoActionCard = this.homey.flow.getActionCard('reply-to-last-echo');
+    this.replyToLastEchoActionCard.registerRunListener(async (args) => {
+      const targetSerial = this.lastEchoInteraction?.serial;
+      if (!targetSerial) {
+        this.error('[EchoApp:replyToLastEcho] No recent Echo interaction found');
+        throw new Error(this.homey.__('error.noLastEchoCalled'));
+      }
+
+      const message = args?.message;
+      const speakType = args?.['type-speak'] || 'speak';
+
+      this.log(`[EchoApp:replyToLastEcho] Sending ${speakType} reply to last called Echo ${targetSerial}`);
+
+      try {
+        await this.echoConnect.speakEcho(targetSerial, message, speakType);
+        this.log(`[EchoApp:replyToLastEcho] Reply sent successfully to ${targetSerial}`);
+      } catch (error) {
+        this.error('[EchoApp:replyToLastEcho] Error sending reply command:', error.message || error);
+
+        switch (error?.code) {
+          case 'INVALID_SERIAL':
+            throw new Error(this.homey.__('error.invalidSerial'));
+          case 'TEXT_TOO_LONG':
+            throw new Error(this.homey.__('error.textTooLong'));
+          case 'INVALID_MESSAGE':
+            throw new Error(this.homey.__('error.invalidMessage'));
+          case 'ERROR_SPEAK':
+            throw new Error(this.homey.__('error.speakCommand'));
+          default: {
+            const errorDescription = error?.message || 'Unknown error';
+            throw new Error(`${this.homey.__('error.generic')}: ${errorDescription}`);
+          }
+        }
+      }
+    });
+
+    this.log('[EchoApp:_initFlowCards] Global tokens and Flow cards initialized successfully');
+  }
+
+  /**
+   * Finds a paired Echo Homey.Device instance matching the given serial number.
+   *
+   * @private
+   * @method _findPairedEchoDevice
+   * @param {string} serial - The Echo device serial number (mandatory).
+   * @returns {Object|null} The Homey Echo device instance, or null if not paired or driver unavailable.
+   * @example
+   * const device = this._findPairedEchoDevice('G090XG09948232KQ');
+   */
+  _findPairedEchoDevice(serial) {
+    if (!serial) {
+      return null;
+    }
+
+    try {
+      const devices = this.homey.drivers.getDriver('echo').getDevices();
+      return devices.find((device) => device.getData().id === serial) || null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /**
+   * Checks whether an Echo voice interaction matches a command filter Flow card argument set.
+   *
+   * @private
+   * @method _matchesCommandFilter
+   * @param {Object} args - The Flow trigger card arguments (`match_type`, `query`) (mandatory).
+   * @param {Object} state - The trigger run state (`command`, `cleanCommand`) (mandatory).
+   * @returns {boolean} True if the command matches the configured filter, false otherwise.
+   * @example
+   * const matched = this._matchesCommandFilter({ match_type: 'contains', query: 'jarvis' }, { cleanCommand: 'ask jarvis' });
+   */
+  _matchesCommandFilter(args, state) {
+    const query = (args?.query || '').trim().toLowerCase();
+    if (!query) {
+      return false;
+    }
+
+    const cleanCandidate = (state?.cleanCommand || '').trim().toLowerCase();
+    const rawCandidate = (state?.command || '').trim().toLowerCase();
+    const candidate = cleanCandidate || rawCandidate;
+    if (!candidate) {
+      return false;
+    }
+
+    switch (args?.match_type) {
+      case 'equals':
+        return candidate === query || (rawCandidate.length > 0 && rawCandidate === query);
+      case 'startsWith':
+        return candidate.startsWith(query) || (rawCandidate.length > 0 && rawCandidate.startsWith(query));
+      case 'contains':
+      default:
+        return candidate.includes(query) || (rawCandidate.length > 0 && rawCandidate.includes(query));
+    }
+  }
+
+  /**
+   * Handles verified Level 2 deviceActivity events: updates state/tokens and fires Flow triggers for the responding Echo device.
+   *
+   * @private
+   * @async
+   * @method _handleDeviceActivity
+   * @param {Object} activityData - Activity payload emitted by EchoConnect (mandatory).
+   * @returns {Promise<void>} Resolves when state, tokens, and Flow triggers have been processed.
+   * @example
+   * await this._handleDeviceActivity({ deviceSerial: 'G090XG09948232KQ', command: 'che ore sono' });
+   */
+  async _handleDeviceActivity(activityData) {
+    const serial = activityData?.deviceSerial;
+    if (!serial) {
+      this.log('[EchoApp:_handleDeviceActivity] deviceSerial not found in activityData');
+      return;
+    }
+
+    const deviceName = activityData.deviceName || serial;
+    const command = activityData.command || '';
+    const cleanCommand = activityData.cleanCommand || command;
+    const response = activityData.response || '';
+    const domain = activityData.domain || '';
+    const intent = activityData.intent || '';
+
+    this.lastEchoInteraction = {
+      serial,
+      name: deviceName,
+      command,
+      cleanCommand,
+      response,
+      domain,
+      intent,
+      timestamp: activityData.timestamp || Date.now()
+    };
+
+    const tokenUpdates = [];
+    if (this.alexaCalledToken) {
+      tokenUpdates.push(this.alexaCalledToken.setValue(serial));
+    }
+    if (this.alexaCalledNameToken) {
+      tokenUpdates.push(this.alexaCalledNameToken.setValue(deviceName));
+    }
+    if (this.alexaLastCommandToken) {
+      tokenUpdates.push(this.alexaLastCommandToken.setValue(cleanCommand));
+    }
+    if (this.alexaLastResponseToken) {
+      tokenUpdates.push(this.alexaLastResponseToken.setValue(response));
+    }
+
+    const tokenResults = await Promise.allSettled(tokenUpdates);
+    tokenResults.forEach((res) => {
+      if (res.status === 'rejected') {
+        this.error('[EchoApp:_handleDeviceActivity] Error updating global token:', res.reason);
+      }
+    });
+
+    const pairedDevice = this._findPairedEchoDevice(serial);
+
+    this.log(`[EchoApp:_handleDeviceActivity] Received activity for ${deviceName} (${serial}) - domain=${domain || 'N/A'}, intent=${intent || 'N/A'}`);
+
+    const deviceTokens = {
+      command,
+      clean_command: cleanCommand,
+      response,
+      domain,
+      intent
+    };
+
+    const appTokens = {
+      device_name: deviceName,
+      device_serial: serial,
+      command,
+      clean_command: cleanCommand,
+      response,
+      domain,
+      intent
+    };
+
+    const filterState = {
+      command,
+      cleanCommand
+    };
+
+    const triggerPromises = [];
+
+    if (pairedDevice) {
+      if (this.echoActivityTrigger) {
+        triggerPromises.push(this.echoActivityTrigger.trigger(pairedDevice, deviceTokens));
+      }
+      if (this.echoCommandMatchedTrigger) {
+        triggerPromises.push(this.echoCommandMatchedTrigger.trigger(pairedDevice, deviceTokens, filterState));
+      }
+    }
+
+    if (this.anyEchoActivityTrigger) {
+      triggerPromises.push(this.anyEchoActivityTrigger.trigger(appTokens));
+    }
+    if (this.anyEchoCommandMatchedTrigger) {
+      triggerPromises.push(this.anyEchoCommandMatchedTrigger.trigger(appTokens, filterState));
+    }
+
+    const triggerResults = await Promise.allSettled(triggerPromises);
+    triggerResults.forEach((res) => {
+      if (res.status === 'rejected') {
+        this.error('[EchoApp:_handleDeviceActivity] Error triggering Flow card:', res.reason);
+      }
+    });
+  }
+
   async onUninit() {
-    this.log('App - onUninit - onUninit has been called');
+    this.log('[EchoApp:onUninit] Shutting down application...');
+
+    if (this._onSettingsChanged) {
+      this.homey.settings.removeListener('set', this._onSettingsChanged);
+      this._onSettingsChanged = null;
+    }
 
     if (this.scheduler) {
       this.scheduler.stop();
+    }
+
+    if (this.echoConnect && typeof this.echoConnect.destroy === 'function') {
+      this.echoConnect.destroy();
+    }
+
+    if (this._logManager && typeof this._logManager.destroy === 'function') {
+      await this._logManager.destroy();
     }
   }
 }

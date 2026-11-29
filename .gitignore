@@ -9,3 +9,6 @@
 *.bck
 *.code-workspace
 /release.ps1
+/AI_PROJECT_HANDBOOK.md
+/.agents/
+/flows/
