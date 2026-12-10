@@ -459,6 +459,34 @@ class EchoApp extends Homey.App {
       }
     });
 
+    this.sendEchoMessageActionCard = this.homey.flow.getActionCard('send-echo-message');
+    this.sendEchoMessageActionCard.registerRunListener(async (args) => {
+      const message = args?.message;
+      this.log('[EchoApp:sendEchoMessage] Sending yellow-ring Echo message');
+
+      try {
+        await this.echoConnect.sendEchoMessage(message);
+        this.log('[EchoApp:sendEchoMessage] Yellow-ring Echo message sent successfully');
+      } catch (error) {
+        this.error('[EchoApp:sendEchoMessage] Error sending yellow-ring Echo message:', error.message || error);
+
+        switch (error?.code) {
+          case 'INVALID_MESSAGE':
+            throw new Error(this.homey.__('error.invalidMessage'));
+          case 'TEXT_TOO_LONG':
+            throw new Error(this.homey.__('error.messageTooLong'));
+          case 'COMMS_NOT_AVAILABLE':
+            throw new Error(this.homey.__('error.commsNotAvailable'));
+          case 'ERROR_SEND_MESSAGE':
+            throw new Error(this.homey.__('error.sendMessageFailed'));
+          default: {
+            const errorDescription = error?.message || 'Unknown error';
+            throw new Error(`${this.homey.__('error.generic')}: ${errorDescription}`);
+          }
+        }
+      }
+    });
+
     this.log('[EchoApp:_initFlowCards] Global tokens and Flow cards initialized successfully');
   }
 

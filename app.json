@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.dimapp.echobyamazon",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "compatibility": ">=12.4.0",
   "sdk": 3,
   "platforms": [
@@ -609,6 +609,31 @@
           }
         ],
         "id": "reply-to-last-echo"
+      },
+      {
+        "title": {
+          "en": "Send Echo message",
+          "it": "Invia messaggio Echo"
+        },
+        "hint": {
+          "en": "Sends a custom text message to your Alexa account, lighting up the yellow notification ring on your Echo devices. Ask 'Alexa, read my messages' to hear it and clear the ring.",
+          "it": "Invia un messaggio di testo personalizzato al tuo account Alexa, accendendo l'anello giallo sui tuoi dispositivi Echo. Chiedi 'Alexa, leggi i miei messaggi' per ascoltarlo e spegnere l'anello."
+        },
+        "titleFormatted": {
+          "en": "Send Echo message: [[message]]",
+          "it": "Invia messaggio Echo: [[message]]"
+        },
+        "args": [
+          {
+            "type": "text",
+            "name": "message",
+            "placeholder": {
+              "en": "Type your custom message here",
+              "it": "Digita qui il tuo messaggio personalizzato"
+            }
+          }
+        ],
+        "id": "send-echo-message"
       },
       {
         "id": "echo-speak",

@@ -1,0 +1,24 @@
+{
+  "title": {
+    "en": "Send Echo message",
+    "it": "Invia messaggio Echo"
+  },
+  "hint": {
+    "en": "Sends a custom text message to your Alexa account, lighting up the yellow notification ring on your Echo devices. Ask 'Alexa, read my messages' to hear it and clear the ring.",
+    "it": "Invia un messaggio di testo personalizzato al tuo account Alexa, accendendo l'anello giallo sui tuoi dispositivi Echo. Chiedi 'Alexa, leggi i miei messaggi' per ascoltarlo e spegnere l'anello."
+  },
+  "titleFormatted": {
+    "en": "Send Echo message: [[message]]",
+    "it": "Invia messaggio Echo: [[message]]"
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "message",
+      "placeholder": {
+        "en": "Type your custom message here",
+        "it": "Digita qui il tuo messaggio personalizzato"
+      }
+    }
+  ]
+}

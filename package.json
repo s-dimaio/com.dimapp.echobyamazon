@@ -1,18 +1,18 @@
 {
     "name": "com.dimapp.echobyamazon",
-    "version": "2.7.0",
+    "version": "2.8.0",
     "main": "app.js",
     "scripts": {
         "debug": "node dev-scripts/sync-local-lib.js && homey app run --r",
         "debug:github": "npm install && homey app run --r",
-        "install": "node dev-scripts/sync-local-lib.js && homey app install",
-        "install:github": "npm install && homey app install",
+        "app:install": "node dev-scripts/sync-local-lib.js && homey app install",
+        "app:install:github": "npm install && homey app install",
         "publish": "node dev-scripts/sync-local-lib.js && homey app publish"
     },
     "devDependencies": {
         "@types/homey": "npm:homey-apps-sdk-v3-types@^0.3.12"
     },
     "dependencies": {
-        "alexa-remote2": "git+https://github.com/s-dimaio/alexa-remote.git"
+        "@s-dimaio/alexa-remote": "git+https://github.com/s-dimaio/alexa-remote.git#v1.1.0"
     }
 }

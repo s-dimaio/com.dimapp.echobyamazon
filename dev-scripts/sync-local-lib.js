@@ -3,15 +3,18 @@
 /**
  * sync-local-lib.js
  *
- * Copies the source files from local alexa-remote and alexa-cookie library workspaces
- * into node_modules/alexa-remote2 and node_modules/alexa-cookie2 without modifying
- * package.json or package-lock.json.
+ * Copies the source files from the local @s-dimaio/alexa-remote workspace
+ * (including the integrated lib/alexa-cookie subsystem) into
+ * node_modules/@s-dimaio/alexa-remote without modifying package.json or package-lock.json.
  * This allows local development without using npm link (which can cause
  * module resolution issues).
  *
  * Usage (via npm scripts):
- *   npm run run:local    - sync + homey app run
- *   npm run run:github   - npm install + homey app run (uses the GitHub version)
+ *   npm run debug              - sync local lib + homey app run --r
+ *   npm run debug:github       - npm install + homey app run --r (uses the GitHub tag)
+ *   npm run app:install        - sync local lib + homey app install
+ *   npm run app:install:github - npm install + homey app install (uses the GitHub tag)
+ *   npm run publish            - sync local lib + homey app publish
  *
  * @module dev-scripts/sync-local-lib
  */
@@ -22,19 +25,19 @@ const path = require('path');
 // Configuration
 
 /**
- * Absolute path to the local alexa-remote workspace.
+ * Absolute path to the local @s-dimaio/alexa-remote workspace.
  * @type {string}
  */
 const LOCAL_REMOTE_SRC = 'D:\\Workspace\\VSCode\\alexa-remote';
 
-/** 
- * Absolute path to the alexa-remote2 folder inside node_modules.
+/**
+ * Absolute path to the @s-dimaio/alexa-remote folder inside node_modules.
  * @type {string}
  */
-const LOCAL_REMOTE_DEST = path.resolve(__dirname, '..', 'node_modules', 'alexa-remote2');
+const LOCAL_REMOTE_DEST = path.resolve(__dirname, '..', 'node_modules', '@s-dimaio', 'alexa-remote');
 
 /**
- * Files and directories to copy from the alexa-remote workspace.
+ * Relative file and directory paths to copy from the alexa-remote workspace.
  * @type {string[]}
  */
 const REMOTE_ITEMS = [
@@ -43,42 +46,22 @@ const REMOTE_ITEMS = [
   'alexa-http2push.js',
   'alexa-wsmqtt.js',
   'package.json',
-];
-
-/**
- * Absolute path to the local alexa-cookie workspace.
- * @type {string}
- */
-const LOCAL_COOKIE_SRC = 'D:\\Workspace\\VSCode\\alexa-cookie';
-
-/** 
- * Absolute path to the alexa-cookie2 folder inside node_modules.
- * @type {string}
- */
-const LOCAL_COOKIE_DEST = path.resolve(__dirname, '..', 'node_modules', 'alexa-cookie2');
-
-/**
- * Files and directories to copy from the alexa-cookie workspace.
- * @type {string[]}
- */
-const COOKIE_ITEMS = [
-  'alexa-cookie.js',
-  'package.json',
-  'lib',
+  path.join('lib', 'alexa-cookie', 'alexa-cookie.js'),
+  path.join('lib', 'alexa-cookie', 'lib', 'proxy.js'),
 ];
 
 // Helpers
 
 /**
  * Recursively copies a directory from src to dest.
- * 
+ *
  * @private
  * @method _copyDir
  * @param {string} src - The absolute path to the source directory (mandatory).
  * @param {string} dest - The absolute path to the destination directory (mandatory).
  * @returns {void}
  * @example
- * _copyDir('D:\\Workspace\\VSCode\\alexa-cookie\\lib', 'D:\\Workspace\\Homey\\com.dimapp.echobyamazon\\node_modules\\alexa-cookie2\\lib');
+ * _copyDir('D:\\Workspace\\VSCode\\alexa-remote\\lib\\alexa-cookie', 'D:\\Workspace\\Homey\\com.dimapp.echobyamazon\\node_modules\\@s-dimaio\\alexa-remote\\lib\\alexa-cookie');
  */
 function _copyDir(src, dest) {
   if (!fs.existsSync(dest)) {
@@ -100,15 +83,15 @@ function _copyDir(src, dest) {
 
 /**
  * Copies a single item (file or directory) from srcDir to destDir.
- * 
+ *
  * @private
  * @method _copyItem
  * @param {string} srcDir - Absolute base source directory (mandatory).
  * @param {string} destDir - Absolute base destination directory (mandatory).
- * @param {string} name - Relative item name to copy (mandatory).
+ * @param {string} name - Relative item path to copy (mandatory).
  * @returns {void}
  * @example
- * _copyItem('D:\\Workspace\\VSCode\\alexa-cookie', 'D:\\Workspace\\Homey\\com.dimapp.echobyamazon\\node_modules\\alexa-cookie2', 'alexa-cookie.js');
+ * _copyItem('D:\\Workspace\\VSCode\\alexa-remote', 'D:\\Workspace\\Homey\\com.dimapp.echobyamazon\\node_modules\\@s-dimaio\\alexa-remote', 'alexa-remote.js');
  */
 function _copyItem(srcDir, destDir, name) {
   const srcPath = path.join(srcDir, name);
@@ -136,10 +119,8 @@ function _copyItem(srcDir, destDir, name) {
 // Main
 
 console.log('');
-console.log('sync-local-lib - Syncing local workspaces to node_modules');
-
-// 1. Sync alexa-remote
-console.log('--- Syncing alexa-remote -> node_modules/alexa-remote2 ---');
+console.log('sync-local-lib - Syncing local @s-dimaio/alexa-remote workspace to node_modules');
+console.log('--- Syncing alexa-remote -> node_modules/@s-dimaio/alexa-remote ---');
 console.log('   Source : ' + LOCAL_REMOTE_SRC);
 console.log('   Dest   : ' + LOCAL_REMOTE_DEST);
 
@@ -148,23 +129,9 @@ if (fs.existsSync(LOCAL_REMOTE_SRC) && fs.existsSync(LOCAL_REMOTE_DEST)) {
     _copyItem(LOCAL_REMOTE_SRC, LOCAL_REMOTE_DEST, item);
   }
 } else {
-  console.warn('  Warning - alexa-remote source or destination missing');
-}
-
-// 2. Sync alexa-cookie
-console.log('');
-console.log('--- Syncing alexa-cookie -> node_modules/alexa-cookie2 ---');
-console.log('   Source : ' + LOCAL_COOKIE_SRC);
-console.log('   Dest   : ' + LOCAL_COOKIE_DEST);
-
-if (fs.existsSync(LOCAL_COOKIE_SRC) && fs.existsSync(LOCAL_COOKIE_DEST)) {
-  for (const item of COOKIE_ITEMS) {
-    _copyItem(LOCAL_COOKIE_SRC, LOCAL_COOKIE_DEST, item);
-  }
-} else {
-  console.warn('  Warning - alexa-cookie source or destination missing');
+  console.warn('  Warning - @s-dimaio/alexa-remote source or destination missing');
 }
 
 console.log('');
-console.log('Sync complete - starting Homey app...');
+console.log('Sync complete.');
 console.log('');

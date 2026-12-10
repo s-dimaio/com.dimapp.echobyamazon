@@ -41,24 +41,24 @@ This Homey Pro app allows you to control your Echo devices through your Homey sm
 
 ## Installation & Local Development
 
-### Standard Run (Using GitHub version)
-To run the app using the dependency version from GitHub:
+### Standard Run (Using GitHub release tag)
+To run the app using the pinned dependency version from GitHub (`@s-dimaio/alexa-remote#v1.1.0`):
 1. Install the dependencies:
 ```sh
 npm install
 ```
 2. Run the app in Homey Pro:
 ```sh
-npm run run:github
+npm run debug:github
 ```
 
 ### Local Development / Debugging
-If you are developing or debugging the `alexa-remote2` library locally (at `D:\Workspace\VSCode\alexa-remote`) and want to test changes in this Homey app without pushing them to GitHub:
+If you are developing or debugging the `@s-dimaio/alexa-remote` library locally (at `D:\Workspace\VSCode\alexa-remote`) and want to test changes in this Homey app without pushing them to GitHub:
 1. Run the app with local library synchronization:
 ```sh
-npm run run:local
+npm run debug
 ```
-This script will copy the updated local source files directly into `node_modules/alexa-remote2` before starting the Homey app.
+This script will copy the updated local source files (including `lib/alexa-cookie`) directly into `node_modules/@s-dimaio/alexa-remote` before starting the Homey app. To install the app on Homey Pro, use `npm run app:install` (local) or `npm run app:install:github` (GitHub).
 
 Note: Make sure you have Node.js and npm (Node Package Manager) installed on your system before proceeding with the installation.
 
