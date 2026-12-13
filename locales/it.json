@@ -163,7 +163,23 @@
     "authenticationIssues": "Problemi di autenticazione: per risolvere prova a riparare il dispositivo.",
     "offline": "Questo dispositivo è offline. Controlla il  dispositivo e riprova",
     "alexaDisconnected": "Dispositivi Echo disconnessi dal server Alexa. Prova a ricollegarli manualmente.",
-    "noLastEchoCalled": "Nessun dispositivo Echo è stato chiamato di recente. Parla prima con un dispositivo Echo."
+    "noLastEchoCalled": "Nessun dispositivo Echo è stato chiamato di recente. Parla prima con un dispositivo Echo.",
+    "liveView": {
+      "notSupported": "Questo dispositivo Echo non supporta lo streaming video Live View.",
+      "disabledBySettings": "Lo streaming video Live View è disabilitato nelle impostazioni di questo dispositivo.",
+      "homeMonitoringDisabled": "Il Monitoraggio casa / Live View è disabilitato su questo Echo Show. Abilitalo dal dispositivo in Impostazioni > Fotocamera > Monitoraggio casa.",
+      "privacyShutterClosed": "L'otturatore della fotocamera dell'Echo Show è attualmente chiuso. Apri la copertura per visualizzare lo streaming video.",
+      "cameraBusy": "La videocamera dell'Echo Show è attualmente occupata in un'altra sessione Live View (ad esempio dall'app Alexa). Chiudi l'altro streaming e riprova.",
+      "cameraUnavailable": "La videocamera dell'Echo Show sembra spenta o chiusa dall'otturatore privacy. Apri la copertura o verifica il dispositivo e riprova.",
+      "snapshotTimeout": "Tempo scaduto in attesa di un fotogramma dalla fotocamera dell'Echo Show. Verifica la connessione del dispositivo e riprova.",
+      "snapshotFailed": "Impossibile catturare un'istantanea dalla fotocamera dell'Echo Show. Verifica il dispositivo e riprova.",
+      "startFailed": "Impossibile avviare lo streaming video Live View. Verifica la connessione del dispositivo e riprova."
+    }
+  },
+  "device": {
+    "liveView": {
+      "title": "Live View"
+    }
   },
   "flow": {
     "tokens": {

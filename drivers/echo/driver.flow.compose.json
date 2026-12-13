@@ -186,6 +186,29 @@
           ]
         }
       ]
+    },
+    {
+      "id": "echo-capture-snapshot",
+      "highlight": true,
+      "$filter": "capabilities=echo_camera",
+      "title": {
+        "en": "Capture camera snapshot",
+        "it": "Cattura un'istantanea dalla fotocamera"
+      },
+      "hint": {
+        "en": "Captures a live JPEG snapshot from this Echo Show camera and outputs it as an Image tag (Advanced Flow).",
+        "it": "Cattura un'istantanea JPEG live dalla fotocamera di questo Echo Show e la restituisce come tag Immagine (Advanced Flow)."
+      },
+      "tokens": [
+        {
+          "name": "snapshot",
+          "type": "image",
+          "title": {
+            "en": "Snapshot",
+            "it": "Istantanea"
+          }
+        }
+      ]
     }
   ],
   "conditions": [

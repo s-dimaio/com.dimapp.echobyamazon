@@ -1,6 +1,7 @@
 'use strict';
 
 const Homey = require('homey');
+const { Readable } = require('stream');
 const { AlexaError } = require('../../lib/EchoConnect');
 
 // Device capabilities configuration
@@ -324,12 +325,23 @@ class EchoDevice extends Homey.Device {
 
 
   /**
-   * Register Alexa event listeners
+   * Register Alexa event listeners and track them for lifecycle cleanup.
+   *
    * @private
+   * @method _registerAlexaListener
+   * @returns {void}
+   * @example
+   * this._registerAlexaListener();
    */
   _registerAlexaListener() {
+    this._alexaListeners = [];
+    const registerEchoListener = (event, handler) => {
+      this._alexaListeners.push({ event, handler });
+      this.homey.app.echoConnect.on(event, handler);
+    };
+
     // Add listener for the Alexa event 'queueChanged' that manage queue changes (shuffle and loop mode)
-    this.homey.app.echoConnect.on('queueChanged', async (queueDetail) => {
+    registerEchoListener('queueChanged', async (queueDetail) => {
       this.log('Device - queueChanged:', queueDetail.deviceSerialNumber);
 
       if (this.getData().id === queueDetail.deviceSerialNumber) {
@@ -344,7 +356,7 @@ class EchoDevice extends Homey.Device {
     });
 
     // Add listener for the Alexa event 'playerChanged' that manage player changes
-    this.homey.app.echoConnect.on('playerChanged', async (playerDetail) => {
+    registerEchoListener('playerChanged', async (playerDetail) => {
       this.log('Device - playerChanged:', playerDetail.serial);
 
       if (playerDetail.isPlayingInGroup) {
@@ -394,7 +406,7 @@ class EchoDevice extends Homey.Device {
     });
 
     // Add listener for the Alexa event 'volumeChanged' that manage volume changes
-    this.homey.app.echoConnect.on('volumeChanged', (serial, newVolume) => {
+    registerEchoListener('volumeChanged', (serial, newVolume) => {
       if (this.getData().id === serial) {
         this.log(`volumeChanged called - id: ${serial} - volume: ${newVolume}`);
 
@@ -406,36 +418,12 @@ class EchoDevice extends Homey.Device {
       }
     });
 
-    // this.homey.app.echoConnect.on('connectionStateChanged', async (state) => {
-    //   this.log('Device - connectionStateChanged event received:', state);
-    //   // Check if this event is for this specific device
-    //   if (this.getData().id !== state.deviceSerialNumber) {
-    //     return;
-    //   }
-
-    //   const isOnline = state.connectionState === 'ONLINE';
-    //   this.log(`[connectionStateChanged] Device ${this.getName()} is ${isOnline ? 'online' : 'offline'}.`);
-
-    //   try {
-    //     if (isOnline) {
-    //       await this.setAvailable();
-
-    //       const onlineStateTrigger = this.homey.flow.getDeviceTriggerCard('state-online');
-    //       await onlineStateTrigger.trigger(this);
-    //     } else {
-    //       await this.setUnavailable(this.homey.__('error.offline'));
-
-    //       const offlineStateTrigger = this.homey.flow.getDeviceTriggerCard('state-offline');
-    //       await offlineStateTrigger.trigger(this);
-    //     }
-    //   } catch (err) {
-    //     this.error(`[connectionStateChanged] Error while checking device status:`, err);
-    //   }
-    // });
-
-    this.homey.app.echoConnect.on('pushConnected', async () => {
+    registerEchoListener('pushConnected', async () => {
       this.log('Device - pushConnected event received');
       await this._initEchoDevices(this.getData().id);
+      if (!this._liveViewVideo) {
+        await this._initLiveView(this.getData().id);
+      }
     });
   }
 
@@ -547,6 +535,311 @@ class EchoDevice extends Homey.Device {
     } catch (error) {
       this.error('Error getting player info:', error.message);
     }
+
+    await this._initLiveView(id);
+  }
+
+  /**
+   * Maps a Live View negotiation error into a localized user-facing message.
+   *
+   * @private
+   * @method _getLiveViewErrorMessage
+   * @param {Error} error - Thrown AlexaError or generic error instance (mandatory).
+   * @returns {string} Localized error text suitable for Homey video player UI.
+   * @example
+   * const msg = this._getLiveViewErrorMessage(err);
+   */
+  _getLiveViewErrorMessage(error) {
+    switch (error && error.code) {
+      case 'LIVEVIEW_NOT_SUPPORTED':
+        return this.homey.__('error.liveView.notSupported');
+      case 'LIVEVIEW_DISABLED_SETTINGS':
+        return this.homey.__('error.liveView.disabledBySettings');
+      case 'LIVEVIEW_HOME_MONITORING_DISABLED':
+        return this.homey.__('error.liveView.homeMonitoringDisabled');
+      case 'LIVEVIEW_PRIVACY_SHUTTER_CLOSED':
+        return this.homey.__('error.liveView.privacyShutterClosed');
+      case 'LIVEVIEW_CAMERA_BUSY':
+        return this.homey.__('error.liveView.cameraBusy');
+      case 'LIVEVIEW_CAMERA_UNAVAILABLE':
+        return this.homey.__('error.liveView.cameraUnavailable');
+      case 'LIVEVIEW_SNAPSHOT_TIMEOUT':
+        return this.homey.__('error.liveView.snapshotTimeout');
+      case 'LIVEVIEW_SNAPSHOT_FAILED':
+        return this.homey.__('error.liveView.snapshotFailed');
+      default:
+        return this.homey.__('error.liveView.startFailed');
+    }
+  }
+
+  /**
+   * Public wrapper returning the localized error message for a Live View or snapshot error.
+   *
+   * @public
+   * @method getLiveViewErrorMessage
+   * @param {Error} error - Live View or snapshot error object (mandatory).
+   * @returns {string} Localized user-facing error description.
+   * @example
+   * const msg = device.getLiveViewErrorMessage(err);
+   */
+  getLiveViewErrorMessage(error) {
+    return this._getLiveViewErrorMessage(error);
+  }
+
+  /**
+   * Ensures Alexa session credentials are active before performing Live View or snapshot signaling.
+   *
+   * @private
+   * @async
+   * @method _ensureLiveViewAuthenticated
+   * @returns {Promise<void>} Resolves once authentication is confirmed.
+   * @throws {Error} Localized authentication error when session cannot be restored.
+   */
+  async _ensureLiveViewAuthenticated() {
+    const alreadyAuth = await this.homey.app.echoConnect.isAuthenticated();
+    if (alreadyAuth) {
+      return;
+    }
+    const cookieData = this.homey.settings.get('cookie');
+    const amazonPage = this.homey.settings.get('amazonPage');
+    const isConnected = await this.homey.app.echoConnect.checkAuthenticationAndPush(cookieData, amazonPage);
+    if (!isConnected) {
+      throw new AlexaError(ERROR_CODES.AUTHENTICATION, this.homey.__('error.authenticationIssues'));
+    }
+  }
+
+  /**
+   * Captures a single JPEG snapshot from this Echo Show device and updates a reusable
+   * in-memory Homey.Image instance without registering any static device camera image.
+   *
+   * @public
+   * @async
+   * @method captureCameraSnapshot
+   * @returns {Promise<import('homey').Image>} Updated Homey.Image token ready for Flow actions.
+   * @throws {Error} Localized error when unsupported, disabled, offline, busy, covered, or timed out.
+   * @example
+   * const image = await device.captureCameraSnapshot();
+   * return { snapshot: image };
+   */
+  async captureCameraSnapshot() {
+    if (this._snapshotInProgressPromise) {
+      return this._snapshotInProgressPromise;
+    }
+
+    const id = this.getData().id;
+    this._snapshotInProgressPromise = (async () => {
+      await this._ensureLiveViewAuthenticated();
+
+      let echoDevice = null;
+      try {
+        echoDevice = await this.homey.app.echoConnect.findDevice(id);
+      } catch (_findErr) {
+        echoDevice = null;
+      }
+      if (echoDevice && !this.homey.app.echoConnect.supportsLiveView(echoDevice)) {
+        throw new Error(this.homey.__('error.liveView.notSupported'));
+      }
+
+      if (this.getSetting('enableLiveView') === false) {
+        throw new Error(this.homey.__('error.liveView.disabledBySettings'));
+      }
+
+      let captureResult;
+      try {
+        captureResult = await this.homey.app.echoConnect.captureLiveViewSnapshot(id);
+      } catch (err) {
+        this.error(`[EchoDevice:captureCameraSnapshot] Snapshot failed for ${this.getName()}:`, err.message);
+        throw new Error(this._getLiveViewErrorMessage(err));
+      }
+
+      this._lastSnapshotBuffer = captureResult.buffer;
+
+      if (!this._snapshotImage) {
+        const snapshotImage = await this.homey.images.createImage();
+        snapshotImage.setStream((writableStream) => {
+          const snapshotBuffer = this._lastSnapshotBuffer;
+          if (!Buffer.isBuffer(snapshotBuffer) || snapshotBuffer.length === 0) {
+            throw new Error('Snapshot buffer is unavailable');
+          }
+          const readable = new Readable({ read() {} });
+          readable.push(snapshotBuffer);
+          readable.push(null);
+          return readable.pipe(writableStream);
+        });
+        this._snapshotImage = snapshotImage;
+      }
+
+      await this._snapshotImage.update();
+      this.log(
+        `[EchoDevice:captureCameraSnapshot] Snapshot ready for ${this.getName()} (${id}): ` +
+        `${captureResult.width}x${captureResult.height}, ${captureResult.buffer.length} bytes, ${captureResult.durationMs}ms`
+      );
+      return this._snapshotImage;
+    })();
+
+    try {
+      return await this._snapshotInProgressPromise;
+    } finally {
+      this._snapshotInProgressPromise = null;
+    }
+  }
+
+  /**
+   * Registers the native WebRTC camera video stream (video only, no snapshot image) on LIVE_VIEW capable Echo Show devices.
+   *
+   * @private
+   * @method _initLiveView
+   * @param {string} id - Echo device serial number (mandatory).
+   * @returns {Promise<void>} Resolves once Live View registration or skip completes.
+   * @example
+   * await this._initLiveView('G090XXXXXXXX0001');
+   */
+  async _initLiveView(id) {
+    if (this._initLiveViewPromise) {
+      return this._initLiveViewPromise;
+    }
+
+    this._initLiveViewPromise = (async () => {
+      try {
+        if (this.getSetting('enableLiveView') === false) {
+          await this._unregisterLiveView();
+          return;
+        }
+
+        const device = await this.homey.app.echoConnect.findDevice(id);
+        const supportsCamera = this.homey.app.echoConnect.supportsLiveView(device);
+        if (supportsCamera) {
+          if (!this.hasCapability('echo_camera')) {
+            await this.addCapability('echo_camera').catch(this.error);
+          }
+          await this.setCapabilityValue('echo_camera', true).catch(this.error);
+        } else {
+          if (this.hasCapability('echo_camera')) {
+            await this.removeCapability('echo_camera').catch(this.error);
+          }
+          await this._unregisterLiveView();
+          return;
+        }
+
+        if (this._liveViewVideo) {
+          return;
+        }
+
+        const video = await this.homey.videos.createVideoWebRTC({ dataChannel: true });
+
+        video.registerOfferListener(async (offerSdp) => {
+          if (this.getSetting('enableLiveView') === false) {
+            throw new Error(this.homey.__('error.liveView.disabledBySettings'));
+          }
+
+          await this._ensureLiveViewAuthenticated();
+
+          try {
+            const result = await this.homey.app.echoConnect.startLiveView(id, offerSdp);
+            this._activeLiveViewStreamId = result.sessionId;
+            this.log(`[EchoDevice:_initLiveView] Offer accepted for ${this.getName()} (${id})`);
+            return {
+              answerSdp: result.answerSdp,
+              streamId: result.sessionId
+            };
+          } catch (err) {
+            this.error(`[EchoDevice:_initLiveView] Failed handling offer for ${this.getName()}:`, err.message);
+            throw new Error(this._getLiveViewErrorMessage(err));
+          }
+        });
+
+        video.registerKeepAliveListener(async (streamId) => {
+          const activeId = streamId || this._activeLiveViewStreamId;
+          this.log(`[EchoDevice:liveViewKeepAlive] Keep-alive received for ${this.getName()} (${id})`);
+          this.homey.app.echoConnect.keepLiveViewAlive(activeId);
+        });
+
+        this._liveViewVideo = video;
+        await this.setCameraVideo('live_view', this.homey.__('device.liveView.title'), video);
+        this.log(`[EchoDevice:_initLiveView] Camera video stream registered for ${this.getName()} (${id})`);
+      } catch (error) {
+        this.error(`[EchoDevice:_initLiveView] Error initializing Live View for ${this.getName()}:`, error.message || error);
+      } finally {
+        this._initLiveViewPromise = null;
+      }
+    })();
+
+    return this._initLiveViewPromise;
+  }
+
+  /**
+   * Stops any active Live View stream and unregisters the WebRTC video instance from this device.
+   *
+   * @private
+   * @method _unregisterLiveView
+   * @returns {Promise<void>} Resolves once Live View cleanup completes.
+   * @example
+   * await this._unregisterLiveView();
+   */
+  async _unregisterLiveView() {
+    const activeTarget = this._activeLiveViewStreamId || this.getData().id;
+    this._activeLiveViewStreamId = null;
+
+    if (activeTarget && this.homey.app && this.homey.app.echoConnect) {
+      try {
+        await this.homey.app.echoConnect.stopLiveView(activeTarget);
+      } catch (error) {
+        this.error('[EchoDevice:_unregisterLiveView] Error stopping active Live View stream:', error.message);
+      }
+    }
+
+    if (this._liveViewVideo) {
+      const video = this._liveViewVideo;
+      this._liveViewVideo = null;
+      try {
+        await video.unregister();
+      } catch (error) {
+        this.error('[EchoDevice:_unregisterLiveView] Error unregistering VideoWebRTC:', error.message);
+      }
+    }
+  }
+
+  /**
+   * Unregisters the reusable snapshot Homey.Image instance and releases its in-memory JPEG buffer.
+   *
+   * @private
+   * @async
+   * @method _unregisterSnapshotImage
+   * @returns {Promise<void>} Resolves once image resources are freed.
+   * @example
+   * await this._unregisterSnapshotImage();
+   */
+  async _unregisterSnapshotImage() {
+    this._lastSnapshotBuffer = null;
+    if (this._snapshotImage) {
+      const img = this._snapshotImage;
+      this._snapshotImage = null;
+      try {
+        await img.unregister();
+      } catch (error) {
+        this.error('[EchoDevice:_unregisterSnapshotImage] Error unregistering snapshot image:', error.message);
+      }
+    }
+  }
+
+  /**
+   * Removes EchoConnect listeners registered by this device instance.
+   *
+   * @private
+   * @method _removeAlexaListeners
+   * @returns {void}
+   * @example
+   * this._removeAlexaListeners();
+   */
+  _removeAlexaListeners() {
+    if (!Array.isArray(this._alexaListeners) || !this.homey.app || !this.homey.app.echoConnect) {
+      this._alexaListeners = [];
+      return;
+    }
+    for (const { event, handler } of this._alexaListeners) {
+      this.homey.app.echoConnect.removeListener(event, handler);
+    }
+    this._alexaListeners = [];
   }
 
   /**
@@ -561,7 +854,13 @@ class EchoDevice extends Homey.Device {
     await this._checkCapabilities();
 
     try {
-      // Initialize the websocket control variables
+      // Initialize Live View tracking fields and websocket control variables
+      this._liveViewVideo = null;
+      this._initLiveViewPromise = null;
+      this._activeLiveViewStreamId = null;
+      this._snapshotImage = null;
+      this._lastSnapshotBuffer = null;
+      this._snapshotInProgressPromise = null;
       this.wsVolumeChanged = true;
       this.wsQueueChanged = true;
 
@@ -594,6 +893,9 @@ class EchoDevice extends Homey.Device {
    */
   async onUninit() {
     this.log('Device - onUninit has been called');
+    this._removeAlexaListeners();
+    await this._unregisterLiveView();
+    await this._unregisterSnapshotImage();
   }
 
   /**
@@ -610,8 +912,13 @@ class EchoDevice extends Homey.Device {
   async onSettings({ oldSettings, newSettings, changedKeys }) {
     this.log('MyDevice settings were changed');
 
-    // ONLY FOR TEST - TO DELETE OR COMMENT
-    //this.homey.app.echoConnect.stopPushMessage();
+    if (Array.isArray(changedKeys) && changedKeys.includes('enableLiveView')) {
+      if (newSettings && newSettings.enableLiveView === false) {
+        await this._unregisterLiveView();
+      } else {
+        await this._initLiveView(this.getData().id);
+      }
+    }
   }
 
   /**
@@ -627,6 +934,10 @@ class EchoDevice extends Homey.Device {
    */
   async onDeleted() {
     this.log('MyDevice has been deleted');
+
+    this._removeAlexaListeners();
+    await this._unregisterLiveView();
+    await this._unregisterSnapshotImage();
 
     if (this.albumArt) {
       await this.albumArt.unregister();

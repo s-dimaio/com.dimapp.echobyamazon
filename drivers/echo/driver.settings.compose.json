@@ -41,5 +41,27 @@
                 }
             }
         ]
+    },
+    {
+        "type": "group",
+        "label": {
+            "en": "Live View Camera",
+            "it": "Fotocamera Live View"
+        },
+        "children": [
+            {
+                "id": "enableLiveView",
+                "type": "checkbox",
+                "value": true,
+                "label": {
+                    "en": "Enable Live View video stream",
+                    "it": "Abilita streaming video Live View"
+                },
+                "hint": {
+                    "en": "Expose the camera video player inside Homey on supported Echo Show devices. Disabling this option stops and hides the video stream after saving.",
+                    "it": "Espone il player video in Homey sui dispositivi Echo Show compatibili. Disattivando questa opzione, lo streaming video viene fermato e nascosto al salvataggio."
+                }
+            }
+        ]
     }
 ]

@@ -46,6 +46,7 @@ const REMOTE_ITEMS = [
   'alexa-http2push.js',
   'alexa-wsmqtt.js',
   'package.json',
+  path.join('lib', 'avs-liveview.js'),
   path.join('lib', 'alexa-cookie', 'alexa-cookie.js'),
   path.join('lib', 'alexa-cookie', 'lib', 'proxy.js'),
 ];

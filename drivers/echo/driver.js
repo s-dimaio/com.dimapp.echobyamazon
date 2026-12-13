@@ -50,15 +50,43 @@ class EchoDriver extends Homey.Driver {
         return null;
       }
       
+      const hasCamera = Array.isArray(device.capabilities) && device.capabilities.includes('LIVE_VIEW');
+      const capabilities = [
+        'speaker_album',
+        'speaker_artist',
+        'speaker_next',
+        'speaker_playing',
+        'speaker_prev',
+        'speaker_repeat',
+        'volume_set',
+        'speaker_shuffle',
+        'speaker_track',
+        'echo_volume',
+        'echo_groups'
+      ];
+      if (hasCamera) {
+        capabilities.push('echo_camera');
+      }
+
       return {
         name: device.accountName || 'Unknown Device',
         data: {
           id: device.serialNumber
         },
+        capabilities,
+        capabilitiesOptions: hasCamera
+          ? {
+            echo_camera: {
+              preventInsights: true,
+              preventTag: true
+            }
+          }
+          : undefined,
         settings: {
           deviceFamily: device.deviceFamily || 'unknown',
           deviceType: device.deviceType || 'unknown',
-          serialNumber: device.serialNumber
+          serialNumber: device.serialNumber,
+          enableLiveView: hasCamera
         },
         icon: `ic_${(device.deviceFamily || 'default').toLowerCase()}.svg`
       };
@@ -391,6 +419,45 @@ class EchoDriver extends Homey.Driver {
     // Setup special action cards
     this._setupRoutinesActionCard();
     this._setupDisplayActionCard();
+    this._setupSnapshotActionCard();
+  }
+
+  /**
+   * Registers the Advanced Flow action card `echo-capture-snapshot`, returning an Image token
+   * captured on demand from a compatible Echo Show camera.
+   *
+   * @private
+   * @method _setupSnapshotActionCard
+   * @returns {void}
+   * @example
+   * this._setupSnapshotActionCard();
+   */
+  _setupSnapshotActionCard() {
+    const captureSnapshotActionCard = this.homey.flow.getActionCard('echo-capture-snapshot');
+
+    captureSnapshotActionCard.registerRunListener(async (args) => {
+      if (!args || !args.device) {
+        throw new Error(this.homey.__('error.invalidDevice'));
+      }
+
+      const serial = args.device.getData().id;
+      const isOnline = await this.homey.app.echoConnect.isOnLine(serial);
+      if (!isOnline) {
+        this.error(`[EchoDriver:_setupSnapshotActionCard] Device ${serial} is offline`);
+        throw new Error(this.homey.__('error.offline'));
+      }
+
+      this.log(`[EchoDriver:_setupSnapshotActionCard] Capturing snapshot for ${serial}`);
+      try {
+        const snapshotImage = await args.device.captureCameraSnapshot();
+        return { snapshot: snapshotImage };
+      } catch (error) {
+        if (error && error.code === 'ERROR_AUTHENTICATION') {
+          await args.device.setUnavailable(this.homey.__('error.authenticationIssues')).catch(this.error);
+        }
+        throw error;
+      }
+    });
   }
 
   /**

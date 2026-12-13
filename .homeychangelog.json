@@ -1,4 +1,8 @@
 {
+  "3.0.0": {
+    "en": "(i) Added live video streaming support for compatible Echo Show devices with automatic privacy shutter alerts; \n(ii) Added a new Flow card to capture camera snapshots from Echo Show devices; \n(iii) Improved Amazon account connection stability and general improvements.",
+    "it": "(i) Aggiunto il supporto allo streaming video in diretta per i dispositivi Echo Show compatibili con segnalazione automatica dell'otturatore privacy chiuso; \n(ii) Aggiunta una nuova scheda Flow per catturare istantanee dalla fotocamera dei dispositivi Echo Show; \n(iii) Migliorata la stabilità della connessione all'account Amazon e miglioramenti generali."
+  },
   "2.8.0": {
     "en": "(i) Added a new Flow card to send custom messages to Echo devices, lighting up the yellow notification ring until read aloud; \n(ii) General improvements.",
     "it": "(i) Aggiunta una nuova scheda Flow per inviare messaggi personalizzati ai dispositivi Echo, accendendo l'anello giallo di notifica fino alla lettura vocale; \n(ii) Miglioramenti generali."
